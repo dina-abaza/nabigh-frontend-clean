@@ -64,7 +64,7 @@ export default function TeacherSettlementsPage() {
   return (
     <RequireRole role="teacher">
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-4 sm:p-8">
-        <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">مستحقاتي</h1>
+        <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">مستحقاتي</h1>
         <TeacherSettlementsContent />
       </main>
     </RequireRole>
