@@ -39,7 +39,7 @@ export function NotificationRow({
       type="button"
       onClick={handleActivate}
       className={`flex w-full items-start gap-2 border-b border-[var(--line)] px-4 py-3 text-start transition-colors last:border-b-0 ${
-        isUnread ? 'bg-[var(--paper)]' : 'bg-white'
+        isUnread ? 'bg-[var(--paper)]' : 'bg-[var(--surface)]'
       }`}
     >
       {/* نقطة صغيرة بتوضح إن الإشعار لسه متقرأش */}
