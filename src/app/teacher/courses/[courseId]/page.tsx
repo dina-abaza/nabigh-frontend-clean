@@ -204,7 +204,7 @@ function EditCourseForm({ course, onUpdated }: { course: Course; onUpdated: (cou
         </div>
 
         {formError && <p className="text-sm text-[var(--bad)]">{formError}</p>}
-        {successMessage && <p className="text-sm font-semibold text-green-700">{successMessage}</p>}
+        {successMessage && <p className="text-sm font-semibold text-[var(--ok)]">{successMessage}</p>}
 
         <button type="submit" disabled={isSubmitting} className={`${primaryButtonClass} w-fit`}>
           {isSubmitting ? '...جارٍ الحفظ' : 'حفظ التعديلات'}
@@ -250,7 +250,7 @@ export default function TeacherCourseDetailPage() {
   return (
     <RequireRole role={['teacher', 'admin']}>
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-4 sm:p-8">
-        <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">تعديل الكورس</h1>
+        <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">تعديل الكورس</h1>
         <TeacherCourseDetailContent />
       </main>
     </RequireRole>
