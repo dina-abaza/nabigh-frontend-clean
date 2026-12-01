@@ -92,7 +92,7 @@ export default function AdminSettlementsPage() {
   return (
     <RequireRole role="admin">
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 p-4 sm:p-8">
-        <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">المستحقات</h1>
+        <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">المستحقات</h1>
         <AdminSettlementsContent />
       </main>
     </RequireRole>
