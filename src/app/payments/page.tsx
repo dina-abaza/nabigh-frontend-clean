@@ -98,7 +98,7 @@ function PaymentsContent() {
     <div className="flex flex-col gap-6">
       {highlighted && (
         <div>
-          <p className="mb-2 text-sm font-semibold text-[var(--navy-950)]">آخر عملية دفع</p>
+          <p className="mb-2 text-sm font-semibold text-[var(--heading)]">آخر عملية دفع</p>
           <PaymentRow payment={highlighted} onRefresh={refreshOne} />
         </div>
       )}
@@ -125,7 +125,7 @@ export default function PaymentsPage() {
         <DashboardTopbar />
         <RequireRole role="student">
           <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-4 sm:p-8">
-            <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">مدفوعاتي</h1>
+            <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">مدفوعاتي</h1>
             <PaymentsContent />
           </main>
         </RequireRole>
