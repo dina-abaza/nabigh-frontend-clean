@@ -46,12 +46,7 @@ export function LessonPlayer({ playback, onPlaybackError }: LessonPlayerProps) {
     };
     video.addEventListener('loadedmetadata', restorePosition);
 
-    if (type !== 'hls') {
-      video.src = url;
-    } else if (video.canPlayType(HLS_MIME)) {
-      // Safari and iOS play HLS natively.
-      video.src = url;
-    } else {
+    const startHls = () => {
       void import('hls.js')
         .then(({ default: HlsPlayer }) => {
           if (cancelled) return;
@@ -81,11 +76,32 @@ export function LessonPlayer({ playback, onPlaybackError }: LessonPlayerProps) {
         .catch(() => {
           if (!cancelled) setPlayerError('تعذر تحميل مشغل الفيديو. جرّب تحديث الصفحة.');
         });
+    };
+
+    // Some browsers claim native HLS support (canPlayType) but cannot decode the stream.
+    // When the native attempt errors out, drop it and switch to hls.js.
+    const onNativeError = () => {
+      if (cancelled || hls) return;
+      video.removeEventListener('error', onNativeError);
+      video.removeAttribute('src');
+      video.load();
+      startHls();
+    };
+
+    if (type !== 'hls') {
+      video.src = url;
+    } else if (video.canPlayType(HLS_MIME)) {
+      // Safari and iOS play HLS natively.
+      video.addEventListener('error', onNativeError);
+      video.src = url;
+    } else {
+      startHls();
     }
 
     return () => {
       cancelled = true;
       video.removeEventListener('loadedmetadata', restorePosition);
+      video.removeEventListener('error', onNativeError);
       hls?.destroy();
       video.removeAttribute('src');
       video.load();
