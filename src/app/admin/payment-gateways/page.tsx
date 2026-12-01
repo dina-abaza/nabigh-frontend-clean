@@ -83,7 +83,7 @@ function GatewayCard({
   return (
     <form onSubmit={handleSave} className={`${cardClass} flex flex-col gap-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-heading font-bold text-[var(--navy-950)]">{definition.name}</h2>
+        <h2 className="font-heading font-bold text-[var(--heading)]">{definition.name}</h2>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
           مفعّلة
@@ -133,7 +133,7 @@ function GatewayCard({
               onClick={() => toggleIn(currencies, setCurrencies, currency)}
               className={`rounded-full border px-3 py-1 text-sm ${
                 currencies.includes(currency)
-                  ? 'border-[var(--navy-950)] bg-[var(--navy-950)] text-white'
+                  ? 'border-[var(--chip-active)] bg-[var(--chip-active)] text-white'
                   : 'border-[var(--line)]'
               }`}
             >
@@ -153,7 +153,7 @@ function GatewayCard({
               onClick={() => toggleIn(methods, setMethods, method.id)}
               className={`rounded-full border px-3 py-1 text-sm ${
                 methods.includes(method.id)
-                  ? 'border-[var(--navy-950)] bg-[var(--navy-950)] text-white'
+                  ? 'border-[var(--chip-active)] bg-[var(--chip-active)] text-white'
                   : 'border-[var(--line)]'
               }`}
             >
@@ -215,7 +215,7 @@ function GatewayCard({
       )}
 
       {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
-      {successMessage && <p className="text-sm font-semibold text-green-700">{successMessage}</p>}
+      {successMessage && <p className="text-sm font-semibold text-[var(--ok)]">{successMessage}</p>}
 
       <button type="submit" disabled={isSaving} className={`${primaryButtonClass} w-fit`}>
         {isSaving ? '...جارٍ الحفظ' : 'حفظ'}
@@ -287,7 +287,7 @@ export default function AdminPaymentGatewaysPage() {
   return (
     <RequireRole role="admin">
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-4 sm:p-8">
-        <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">بوابات الدفع</h1>
+        <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">بوابات الدفع</h1>
         <AdminPaymentGatewaysContent />
       </main>
     </RequireRole>
