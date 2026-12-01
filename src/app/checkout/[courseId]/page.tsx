@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
+import { useAuth } from '@/context/AuthContext';
 import { cardClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import { piastresToEgp } from '@/lib/money';
 import type { Course, PublicPaymentGateway } from '@/lib/types';
@@ -12,23 +13,62 @@ function needsBillingDetails(providerId: string) {
   return providerId === 'paymob' || providerId === 'paytabs';
 }
 
+// Fixed values for the fields Paymob requires but the student does not need to type.
+function buildBillingDetails(providerId: string, user: { name: string; email: string } | null, phone: string) {
+  const parts = (user?.name ?? '').trim().split(/\s+/).filter(Boolean);
+  const firstName = parts[0] ?? 'NA';
+  const lastName = parts.length > 1 ? parts.slice(1).join(' ') : firstName;
+  return {
+    firstName,
+    lastName,
+    email: user?.email ?? '',
+    phone: phone.trim(),
+    street: 'NA',
+    city: 'Cairo',
+    state: 'Cairo',
+    country: providerId === 'paytabs' ? 'EG' : 'EGY',
+    zipCode: '00000',
+  };
+}
+
+// Only non-sensitive form choices are kept (gateway, method, currency, phone). Never card data.
+const draftKey = (courseId: string) => `nabigh_checkout_draft_${courseId}`;
+
+function restoreDraft(
+  courseId: string,
+  gateways: PublicPaymentGateway[],
+  set: {
+    setProviderId: (value: string) => void;
+    setMethodId: (value: string) => void;
+    setCurrency: (value: string) => void;
+    setPhone: (value: string) => void;
+  }
+) {
+  try {
+    const raw = window.localStorage.getItem(draftKey(courseId));
+    if (!raw) return;
+    const draft = JSON.parse(raw) as { providerId?: string; methodId?: string; currency?: string; phone?: string };
+    const gateway = gateways.find((item) => item.id === draft.providerId);
+    if (gateway) {
+      set.setProviderId(gateway.id);
+      if (gateway.methods.some((method) => method.id === draft.methodId)) set.setMethodId(draft.methodId ?? '');
+      if (gateway.currencies.includes(draft.currency ?? '')) set.setCurrency(draft.currency ?? '');
+    }
+    if (typeof draft.phone === 'string') set.setPhone(draft.phone);
+  } catch {
+    // Ignore a corrupted draft.
+  }
+}
+
 function CheckoutContent({ courseId }: { courseId: string }) {
   const [course, setCourse] = useState<Course | null>(null);
   const [gateways, setGateways] = useState<PublicPaymentGateway[]>([]);
   const [providerId, setProviderId] = useState('');
   const [methodId, setMethodId] = useState('');
   const [currency, setCurrency] = useState('');
-  const [billing, setBilling] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    street: '',
-    city: '',
-    state: '',
-    country: '',
-    zipCode: '',
-  });
+  const { user } = useAuth();
+  const [phone, setPhone] = useState('');
+  const [draftLoaded, setDraftLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +79,10 @@ function CheckoutContent({ courseId }: { courseId: string }) {
       .then(([courseResponse, gatewaysResponse]) => {
         if (isMounted) {
           setCourse(courseResponse.data.data);
-          setGateways(gatewaysResponse.data.data);
+          const loadedGateways: PublicPaymentGateway[] = gatewaysResponse.data.data;
+          setGateways(loadedGateways);
+          restoreDraft(courseId, loadedGateways, { setProviderId, setMethodId, setCurrency, setPhone });
+          setDraftLoaded(true);
         }
       })
       .catch((apiError) => {
@@ -55,6 +98,15 @@ function CheckoutContent({ courseId }: { courseId: string }) {
 
   const selectedGateway = gateways.find((gateway) => gateway.id === providerId);
 
+  useEffect(() => {
+    if (!draftLoaded) return;
+    try {
+      window.localStorage.setItem(draftKey(courseId), JSON.stringify({ providerId, methodId, currency, phone }));
+    } catch {
+      // Storage can be blocked (private mode); the form still works.
+    }
+  }, [draftLoaded, courseId, providerId, methodId, currency, phone]);
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setIsSubmitting(true);
@@ -65,8 +117,13 @@ function CheckoutContent({ courseId }: { courseId: string }) {
         provider: providerId,
         method: methodId,
         currency,
-        ...(needsBillingDetails(providerId) ? { billingDetails: billing } : {}),
+        ...(needsBillingDetails(providerId) ? { billingDetails: buildBillingDetails(providerId, user, phone) } : {}),
       });
+      try {
+        window.localStorage.removeItem(draftKey(courseId));
+      } catch {
+        // ignore
+      }
       window.location.assign(response.data.data.checkoutUrl);
     } catch (apiError) {
       setError(getApiErrorMessage(apiError).message);
@@ -145,74 +202,19 @@ function CheckoutContent({ courseId }: { courseId: string }) {
         )}
 
         {needsBillingDetails(providerId) && (
-          <div className="flex flex-col gap-3 rounded-lg border border-[var(--line)] p-4">
-            <p className="text-sm font-semibold">بيانات الفوترة</p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <input
-                placeholder="الاسم الأول"
-                value={billing.firstName}
-                onChange={(event) => setBilling((previous) => ({ ...previous, firstName: event.target.value }))}
-                required
-                className={inputClass}
-              />
-              <input
-                placeholder="الاسم الأخير"
-                value={billing.lastName}
-                onChange={(event) => setBilling((previous) => ({ ...previous, lastName: event.target.value }))}
-                required
-                className={inputClass}
-              />
-              <input
-                type="email"
-                placeholder="البريد الإلكتروني"
-                value={billing.email}
-                onChange={(event) => setBilling((previous) => ({ ...previous, email: event.target.value }))}
-                required
-                className={inputClass}
-              />
-              <input
-                placeholder="رقم الهاتف (مع كود الدولة)"
-                value={billing.phone}
-                onChange={(event) => setBilling((previous) => ({ ...previous, phone: event.target.value }))}
-                required
-                className={inputClass}
-              />
-              <input
-                placeholder="الشارع"
-                value={billing.street}
-                onChange={(event) => setBilling((previous) => ({ ...previous, street: event.target.value }))}
-                required
-                className={inputClass}
-              />
-              <input
-                placeholder="المدينة"
-                value={billing.city}
-                onChange={(event) => setBilling((previous) => ({ ...previous, city: event.target.value }))}
-                required
-                className={inputClass}
-              />
-              <input
-                placeholder="المحافظة/الولاية"
-                value={billing.state}
-                onChange={(event) => setBilling((previous) => ({ ...previous, state: event.target.value }))}
-                required
-                className={inputClass}
-              />
-              <input
-                placeholder={providerId === 'paymob' ? 'الدولة (مثال: EGY)' : 'الدولة (مثال: EG)'}
-                value={billing.country}
-                onChange={(event) => setBilling((previous) => ({ ...previous, country: event.target.value }))}
-                required
-                className={inputClass}
-              />
-              <input
-                placeholder="الرمز البريدي"
-                value={billing.zipCode}
-                onChange={(event) => setBilling((previous) => ({ ...previous, zipCode: event.target.value }))}
-                required
-                className={inputClass}
-              />
-            </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-sm text-[var(--ink-muted)]">رقم الهاتف (مع كود الدولة)</label>
+            <input
+              type="tel"
+              inputMode="tel"
+              placeholder="+201234567890"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              required
+              minLength={5}
+              maxLength={32}
+              className={inputClass}
+            />
           </div>
         )}
 
