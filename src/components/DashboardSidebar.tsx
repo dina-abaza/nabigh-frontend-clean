@@ -25,7 +25,7 @@ export function DashboardSidebar({ items }: { items: SidebarItem[] }) {
 
   return (
     <>
-      <div className="fixed inset-x-0 top-0 z-30 flex h-14 flex-none items-center justify-between border-b border-[#1d2a5c] bg-[var(--navy-950)] px-4 md:hidden">
+      <div className="fixed inset-x-0 top-0 z-30 flex h-14 flex-none items-center justify-between border-b border-[var(--sidebar-line)] bg-[var(--navy-950)] px-4 md:hidden">
         <Link href="/" className="flex min-w-0 items-center gap-2">
           <LogoMark size={26} />
           <span className="truncate font-heading text-sm font-extrabold text-white">نابغ</span>
@@ -50,7 +50,7 @@ export function DashboardSidebar({ items }: { items: SidebarItem[] }) {
       )}
 
       <aside
-        className={`fixed inset-y-0 right-0 z-50 flex w-72 max-w-[80vw] flex-none flex-col gap-1 overflow-y-auto border-e border-[#1d2a5c] bg-[var(--navy-950)] p-4 transition-transform duration-200 md:static md:z-auto md:w-56 md:max-w-none md:translate-x-0 ${
+        className={`fixed inset-y-0 right-0 z-50 flex w-72 max-w-[80vw] flex-none flex-col gap-1 overflow-y-auto border-e border-[var(--sidebar-line)] bg-[var(--navy-950)] p-4 transition-transform duration-200 md:static md:z-auto md:w-56 md:max-w-none md:translate-x-0 ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -62,7 +62,7 @@ export function DashboardSidebar({ items }: { items: SidebarItem[] }) {
           <button
             onClick={() => setIsOpen(false)}
             aria-label="إغلاق القائمة"
-            className="flex h-8 w-8 flex-none items-center justify-center rounded-lg text-xl leading-none text-[#c7cdee] md:hidden"
+            className="flex h-8 w-8 flex-none items-center justify-center rounded-lg text-xl leading-none text-[var(--on-navy-muted)] md:hidden"
           >
             ×
           </button>
@@ -78,7 +78,7 @@ export function DashboardSidebar({ items }: { items: SidebarItem[] }) {
                 className={`truncate rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                   isActive
                     ? 'border-e-[3px] border-[var(--gold-500)] bg-[var(--navy-700)] text-white'
-                    : 'text-[#c7cdee] hover:text-white'
+                    : 'text-[var(--on-navy-muted)] hover:text-white'
                 }`}
               >
                 {item.label}
@@ -92,7 +92,7 @@ export function DashboardSidebar({ items }: { items: SidebarItem[] }) {
             logout();
             router.push('/');
           }}
-          className="mt-3 rounded-lg px-3 py-2 text-start text-sm font-semibold text-[#c7cdee] hover:text-white"
+          className="mt-3 rounded-lg px-3 py-2 text-start text-sm font-semibold text-[var(--on-navy-muted)] hover:text-white"
         >
           خروج
         </button>
