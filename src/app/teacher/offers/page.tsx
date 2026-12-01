@@ -106,7 +106,7 @@ function EditOfferPrice({ offer, onSaved }: { offer: SubjectOffer; onSaved: () =
 
   if (!isEditing) {
     return (
-      <button onClick={() => setIsEditing(true)} className="text-xs underline text-[var(--navy-950)]">
+      <button onClick={() => setIsEditing(true)} className="text-xs underline text-[var(--heading)]">
         تعديل السعر
       </button>
     );
@@ -161,7 +161,7 @@ function TeacherOffersContent() {
   return (
     <div className="flex flex-col gap-6">
       <div className={cardClass}>
-        <h2 className="mb-3 font-heading font-bold text-[var(--navy-950)]">عرض سعر مادة كاملة جديد</h2>
+        <h2 className="mb-3 font-heading font-bold text-[var(--heading)]">عرض سعر مادة كاملة جديد</h2>
         <CreateOfferForm onCreated={refresh} />
       </div>
 
@@ -208,7 +208,7 @@ export default function TeacherOffersPage() {
   return (
     <RequireRole role="teacher">
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 p-4 sm:p-8">
-        <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">
+        <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">
           عروض أسعار المواد الكاملة
         </h1>
         <TeacherOffersContent />
