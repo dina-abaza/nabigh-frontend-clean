@@ -92,7 +92,7 @@ function VideoSettingsContent() {
   return (
     <div className="flex flex-col gap-6">
       <div className={cardClass}>
-        <h2 className="mb-2 font-heading font-bold text-[var(--navy-950)]">الحالة الحالية</h2>
+        <h2 className="mb-2 font-heading font-bold text-[var(--heading)]">الحالة الحالية</h2>
         {current?.configured ? (
           <div className="flex flex-col gap-1 text-sm">
             <p>المزود: {current.provider?.name}</p>
@@ -115,7 +115,7 @@ function VideoSettingsContent() {
       </div>
 
       <form onSubmit={handleSave} className={`${cardClass} flex flex-col gap-4`}>
-        <h2 className="font-heading font-bold text-[var(--navy-950)]">اختيار / تحديث المزود</h2>
+        <h2 className="font-heading font-bold text-[var(--heading)]">اختيار / تحديث المزود</h2>
         <select
           value={selectedProviderId}
           onChange={(event) => {
@@ -148,7 +148,7 @@ function VideoSettingsContent() {
         ))}
 
         {saveError && <p className="text-sm text-[var(--bad)]">{saveError}</p>}
-        {successMessage && <p className="text-sm font-semibold text-green-700">{successMessage}</p>}
+        {successMessage && <p className="text-sm font-semibold text-[var(--ok)]">{successMessage}</p>}
 
         <button
           type="submit"
@@ -166,7 +166,7 @@ export default function VideoSettingsPage() {
   return (
     <RequireRole role="admin">
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-4 sm:p-8">
-        <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">
+        <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">
           إعداد مزود الفيديو
         </h1>
         <VideoSettingsContent />
