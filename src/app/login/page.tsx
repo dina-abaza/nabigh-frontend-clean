@@ -33,7 +33,7 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-4 sm:p-8">
-      <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">تسجيل الدخول</h1>
+      <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">تسجيل الدخول</h1>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
@@ -77,7 +77,7 @@ export default function LoginPage() {
 
       <p className="text-center text-sm text-[var(--ink-muted)]">
         ليس لديك حساب؟{' '}
-        <Link href="/register" className="font-semibold text-[var(--navy-950)] underline">
+        <Link href="/register" className="font-semibold text-[var(--heading)] underline">
           أنشئ حسابًا
         </Link>
       </p>
