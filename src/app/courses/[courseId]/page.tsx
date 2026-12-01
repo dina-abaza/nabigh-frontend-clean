@@ -57,7 +57,7 @@ export default function CourseDetailPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-4 sm:p-8">
       <div>
-        <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">{course.title}</h1>
+        <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">{course.title}</h1>
         {teacherName(course) && (
           <p className="mt-1 text-sm text-[var(--ink-muted)]">{teacherName(course)}</p>
         )}
