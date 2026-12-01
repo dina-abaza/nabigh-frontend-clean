@@ -18,7 +18,7 @@ export function Logo({ href = '/' }: { href?: string }) {
   return (
     <Link href={href} className="flex items-center gap-2">
       <LogoMark size={36} />
-      <span className="font-heading text-lg font-extrabold text-[var(--navy-950)]">نابغ</span>
+      <span className="font-heading text-lg font-extrabold text-[var(--heading)]">نابغ</span>
     </Link>
   );
 }
