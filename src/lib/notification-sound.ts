@@ -11,6 +11,11 @@ const VOLUME = 0.6;
 // عنصر صوت واحد بنعيد استخدامه بدل ما نعمل عنصر جديد مع كل إشعار
 let audio: HTMLAudioElement | null = null;
 let isUnlocked = false;
+// محاولة فتح شغالة حاليًا (عشان ما نبدأش محاولتين متداخلتين)
+let isUnlocking = false;
+// آخر وقت اتشغل فيه الصوت (للـdebounce)
+let lastPlayedAt = 0;
+const MIN_GAP_MS = 1500;
 
 // القيمة الحالية لاختيار الكتم (بتتقرأ من التخزين مباشرة).
 // الاسم متوافق مع useSyncExternalStore: getSnapshot
@@ -54,12 +59,12 @@ function getAudio(): HTMLAudioElement | null {
 }
 
 // فتح الصوت: بنشغل النغمة بصوت صفر مرة واحدة جوه تفاعل المستخدم
-export function unlockNotificationSound(): void {
-  if (isUnlocked) return;
+export function unlockNotificationSound(onUnlocked?: () => void): void {
+  if (isUnlocked || isUnlocking) return;
   const element = getAudio();
   if (!element) return;
 
-  isUnlocked = true;
+  isUnlocking = true;
   element.volume = 0;
   element
     .play()
@@ -67,11 +72,14 @@ export function unlockNotificationSound(): void {
       element.pause();
       element.currentTime = 0;
       element.volume = VOLUME;
+      isUnlocked = true;
+      isUnlocking = false;
+      onUnlocked?.();
     })
     .catch(() => {
-      // المتصفح رفض التشغيل (مش تفاعل حقيقي؟) — بنحاول تاني مع التفاعل اللي بعده
-      isUnlocked = false;
+      // المتصفح رفض التشغيل — بنحاول تاني مع التفاعل اللي بعده
       element.volume = VOLUME;
+      isUnlocking = false;
     });
 }
 
@@ -79,9 +87,9 @@ export function unlockNotificationSound(): void {
 export function listenForFirstInteraction(): () => void {
   if (typeof window === 'undefined') return () => {};
 
+  // مابنشيلش المستمعين غير لما الفتح ينجح فعلًا؛ لو فشل بيحاول في التفاعل اللي بعده
   const handleFirstInteraction = () => {
-    unlockNotificationSound();
-    cleanup();
+    unlockNotificationSound(cleanup);
   };
 
   const cleanup = () => {
@@ -104,10 +112,15 @@ export function playNotificationSound(): void {
   // مش بنزعج المستخدم وهو في تاب تاني
   if (document.visibilityState !== 'visible') return;
 
+  // debounce: مايرنش كذا مرة لو وصلت إشعارات متتالية أو refetch
+  const now = Date.now();
+  if (now - lastPlayedAt < MIN_GAP_MS) return;
+
   const element = getAudio();
   if (!element) return;
 
   try {
+    lastPlayedAt = now;
     element.currentTime = 0;
     void element.play().catch(() => {
       // المتصفح رفض التشغيل قبل أول تفاعل — مش خطأ، بنسكت

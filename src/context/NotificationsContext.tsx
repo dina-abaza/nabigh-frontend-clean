@@ -215,6 +215,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       // فبنعيد تحميل القائمة بدل ما نحقن عنصر ناقص
       if (!payload || typeof payload !== 'object' || !('_id' in payload)) {
         scheduleSync();
+        // الصوت يشتغل برضه (إشعارات الأدمن بتيجي من غير _id)، والـdebounce جوه الدالة
+        playNotificationSound();
         return;
       }
 
