@@ -54,7 +54,7 @@ function MyCoursesContent() {
       <div className={cardClass}>
         <p className="text-[var(--ink-muted)]">
           مفيش كورسات مشترك فيها لسه. تصفحي{' '}
-          <Link href="/courses" className="font-semibold text-[var(--navy-950)] underline">
+          <Link href="/courses" className="font-semibold text-[var(--heading)] underline">
             الكورسات المتاحة
           </Link>
           .
@@ -74,7 +74,7 @@ function MyCoursesContent() {
           {subscription.status === 'active' && (
             <Link
               href={`/learn/${courseId(subscription)}`}
-              className="flex-none rounded-full bg-[var(--gold-500)] px-4 py-1.5 text-sm font-bold text-[var(--navy-950)]"
+              className="flex-none rounded-full bg-[var(--gold-500)] px-4 py-1.5 text-sm font-bold text-[var(--on-gold)]"
             >
               ادخلي الكورس
             </Link>
@@ -93,7 +93,7 @@ export default function MyCoursesPage() {
         <DashboardTopbar />
         <RequireRole role="student">
           <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-4 sm:p-8">
-            <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">كورساتي</h1>
+            <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">كورساتي</h1>
             <MyCoursesContent />
           </main>
         </RequireRole>
