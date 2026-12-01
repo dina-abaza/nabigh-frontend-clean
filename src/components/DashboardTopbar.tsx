@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuth } from '@/context/AuthContext';
+import { NotificationBell } from '@/components/NotificationBell';
 
 function greeting() {
   const hour = new Date().getHours();
@@ -18,6 +19,7 @@ export function DashboardTopbar() {
       <p className="truncate text-sm text-[var(--ink-muted)]">
         {greeting()}، <span className="font-bold text-[var(--ink)]">{user.name}</span> 👋
       </p>
+      <NotificationBell />
     </div>
   );
 }

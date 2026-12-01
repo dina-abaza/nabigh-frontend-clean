@@ -269,3 +269,47 @@ export interface Settlement {
   createdAt?: string;
   updatedAt?: string;
 }
+
+// ===== الإشعارات =====
+// سمّينا النوع AppNotification مش Notification عشان مايتعارضش مع نوع
+// Notification المدمج في المتصفح (Web Notifications API).
+export type NotificationType =
+  | 'teacher_application.submitted'
+  | 'teacher_application.approved'
+  | 'teacher_application.rejected'
+  | 'course.submitted'
+  | 'course.published'
+  | 'course.rejected'
+  | 'payment.paid'
+  | 'payment.failed'
+  | 'payment.refunded'
+  | 'user.registered';
+
+// مفاتيح data بتختلف حسب نوع الإشعار (التفاصيل في docs/NOTIFICATIONS.md في الباك اند)
+export interface NotificationData {
+  courseId?: string;
+  applicationId?: string;
+  paymentId?: string;
+  userId?: string;
+  role?: 'student' | 'teacher' | 'admin';
+  reviewNote?: string;
+}
+
+// شكل الإشعار زي ما السيرفر بيرجعه في REST وفي حدث notification:new
+export interface AppNotification {
+  _id: string;
+  user: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  data: NotificationData;
+  // null معناها الإشعار لسه متقرأش
+  readAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NotificationsResult {
+  notifications: AppNotification[];
+  pagination: Pagination;
+}

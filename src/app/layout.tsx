@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Cairo, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { AuthProvider } from "@/context/AuthContext";
+import { NotificationsProvider } from "@/context/NotificationsContext";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
@@ -30,8 +31,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <AuthProvider>
-          <SiteHeader />
-          {children}
+          <NotificationsProvider>
+            <SiteHeader />
+            {children}
+          </NotificationsProvider>
         </AuthProvider>
       </body>
     </html>

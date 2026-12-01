@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { Logo } from '@/components/Logo';
+import { NotificationBell } from '@/components/NotificationBell';
 
 const DASHBOARD_PATH_PREFIXES = ['/admin', '/teacher', '/my-courses', '/payments', '/profile'];
 
@@ -31,12 +32,15 @@ export function SiteHeader() {
         </Link>
 
         {isLoading ? null : user ? (
-          <Link
-            href="/profile"
-            className="rounded-full bg-[var(--navy-950)] px-4 py-1.5 text-sm font-bold text-white"
-          >
-            حسابي
-          </Link>
+          <div className="flex items-center gap-3">
+            <NotificationBell />
+            <Link
+              href="/profile"
+              className="rounded-full bg-[var(--navy-950)] px-4 py-1.5 text-sm font-bold text-white"
+            >
+              حسابي
+            </Link>
+          </div>
         ) : (
           <>
             <Link href="/become-teacher" className="hover:underline">
