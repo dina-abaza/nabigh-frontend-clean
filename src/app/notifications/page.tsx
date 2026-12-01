@@ -129,11 +129,11 @@ function NotificationsContent() {
       {isLoading ? (
         <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>
       ) : items.length === 0 ? (
-        <p className="rounded-xl border border-[var(--line)] bg-white p-6 text-center text-[var(--ink-muted)]">
+        <p className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 text-center text-[var(--ink-muted)]">
           {unreadOnly ? 'مفيش إشعارات غير مقروءة' : 'مفيش إشعارات لسه'}
         </p>
       ) : (
-        <ul className="overflow-hidden rounded-xl border border-[var(--line)] bg-white">
+        <ul className="overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)]">
           {items.map((notification) => (
             <li key={notification._id}>
               <NotificationRow
@@ -176,7 +176,7 @@ export default function NotificationsPage() {
   return (
     <RequireRole role={['student', 'teacher', 'admin']}>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-8">
-        <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">الإشعارات</h1>
+        <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">الإشعارات</h1>
         <NotificationsContent />
       </main>
     </RequireRole>
