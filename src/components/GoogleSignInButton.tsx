@@ -1,7 +1,6 @@
 'use client';
 
 import Script from 'next/script';
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 
@@ -21,9 +20,14 @@ declare global {
   }
 }
 
-export function GoogleSignInButton({ onError }: { onError?: (message: string) => void }) {
+export function GoogleSignInButton({
+  onError,
+  onSuccess,
+}: {
+  onError?: (message: string) => void;
+  onSuccess?: () => void;
+}) {
   const buttonRef = useRef<HTMLDivElement>(null);
-  const router = useRouter();
   const { loginWithGoogle } = useAuth();
   const [scriptLoaded, setScriptLoaded] = useState(false);
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -36,11 +40,10 @@ export function GoogleSignInButton({ onError }: { onError?: (message: string) =>
       callback: async (response) => {
         try {
           await loginWithGoogle(response.credential);
+          onSuccess?.();
         } catch {
           onError?.('تعذر تسجيل الدخول بجوجل، حاول مرة أخرى');
-          return;
         }
-        router.push('/profile');
       },
     });
     window.google.accounts.id.renderButton(buttonRef.current, {
@@ -51,7 +54,7 @@ export function GoogleSignInButton({ onError }: { onError?: (message: string) =>
       locale: 'ar',
       width: 280,
     });
-  }, [scriptLoaded, clientId, loginWithGoogle, onError, router]);
+  }, [scriptLoaded, clientId, loginWithGoogle, onError, onSuccess]);
 
   if (!clientId) return null;
 
