@@ -11,9 +11,43 @@
   --ink-muted: #6b7190;
   --line: #e7e1d1;
   --bad: #d14b4b;
+
+  /* توكنز دلالية: بتتبدّل في الدارك مود وباقي الملفات بتستخدمها بدل الألوان الثابتة */
+  --surface: #ffffff;
+  --heading: var(--navy-950);
+  --link: var(--navy-700);
+  --on-gold: #0a1640;
+  --gold-ink: #a9690f;
+  --gold-on-navy: #fdecc4;
+  --ok: #15803d;
+  --chip-active: var(--navy-950);
+  --on-navy-muted: #c7cdee;
+  --navy-border: #3b4784;
+  --sidebar-line: #1d2a5c;
+
   --background: var(--paper);
   --foreground: var(--ink);
+  color-scheme: light;
 }
+
+/* الدارك مود: نفس الأسماء بقيم داكنة. النافي والدهبي كخلفيات (الهيرو والسايدبار) بيفضلوا زي ما هم */
+.dark {
+  --paper: #0d1224;
+  --surface: #151b33;
+  --ink: #e8ebf7;
+  --ink-muted: #9aa3c7;
+  --line: #2a3358;
+  --heading: #f1f3ff;
+  --link: #aab6ff;
+  --gold-100: #3a2d10;
+  --gold-ink: #f0ad2e;
+  --ok: #4ade80;
+  --bad: #e5595b;
+  --chip-active: #3b4784;
+  color-scheme: dark;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --color-background: var(--background);
@@ -23,6 +57,7 @@
 }
 
 body {
+  transition: background-color 0.15s ease, color 0.15s ease;
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-plex-arabic), "Tajawal", sans-serif;
