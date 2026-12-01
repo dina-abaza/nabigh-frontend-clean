@@ -145,7 +145,7 @@ function AdminSubscriptionsContent() {
   return (
     <div className="flex flex-col gap-6">
       <div className={cardClass}>
-        <h2 className="mb-3 font-heading font-bold text-[var(--navy-950)]">تفعيل اشتراك يدوي</h2>
+        <h2 className="mb-3 font-heading font-bold text-[var(--heading)]">تفعيل اشتراك يدوي</h2>
         <ActivateSubscriptionForm onCreated={refresh} />
       </div>
 
@@ -236,7 +236,7 @@ export default function AdminSubscriptionsPage() {
   return (
     <RequireRole role="admin">
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 p-4 sm:p-8">
-        <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">الاشتراكات</h1>
+        <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">الاشتراكات</h1>
         <AdminSubscriptionsContent />
       </main>
     </RequireRole>
