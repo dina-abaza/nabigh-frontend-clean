@@ -150,7 +150,7 @@ function AdminUsersContent() {
   return (
     <div className="flex flex-col gap-6">
       <div className={cardClass}>
-        <h2 className="mb-3 font-heading font-bold text-[var(--navy-950)]">إنشاء حساب طالب</h2>
+        <h2 className="mb-3 font-heading font-bold text-[var(--heading)]">إنشاء حساب طالب</h2>
         <CreateStudentForm onCreated={refresh} />
       </div>
 
@@ -255,7 +255,7 @@ export default function AdminUsersPage() {
   return (
     <RequireRole role="admin">
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 p-4 sm:p-8">
-        <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">
+        <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">
           إدارة المستخدمين
         </h1>
         <AdminUsersContent />
