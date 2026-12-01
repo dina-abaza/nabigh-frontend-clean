@@ -108,7 +108,7 @@ function CatalogLevelSection({
 
   return (
     <div className={cardClass}>
-      <h2 className="mb-3 font-heading font-bold text-[var(--navy-950)]">{level.title}</h2>
+      <h2 className="mb-3 font-heading font-bold text-[var(--heading)]">{level.title}</h2>
 
       {blocked ? (
         <p className="text-sm text-[var(--ink-muted)]">اختاري عنصر من المستوى اللي فوق الأول.</p>
@@ -122,14 +122,14 @@ function CatalogLevelSection({
                 key={item._id}
                 className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm ${
                   selectedId === item._id
-                    ? 'border-[var(--navy-950)] bg-[var(--navy-950)] text-white'
+                    ? 'border-[var(--chip-active)] bg-[var(--chip-active)] text-white'
                     : 'border-[var(--line)]'
                 }`}
               >
                 <button onClick={() => onSelect(item._id, item)}>{item.name.ar}</button>
                 <button
                   onClick={() => handleDelete(item._id)}
-                  className={selectedId === item._id ? 'text-[var(--gold-100)]' : 'text-[var(--bad)]'}
+                  className={selectedId === item._id ? 'text-[var(--gold-on-navy)]' : 'text-[var(--bad)]'}
                   title="حذف"
                 >
                   ×
@@ -223,7 +223,7 @@ export default function AdminCatalogPage() {
   return (
     <RequireRole role="admin">
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-8">
-        <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">إدارة الكتالوج</h1>
+        <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">إدارة الكتالوج</h1>
         <AdminCatalogContent />
       </main>
     </RequireRole>
