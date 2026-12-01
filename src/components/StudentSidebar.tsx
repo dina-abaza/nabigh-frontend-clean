@@ -36,10 +36,10 @@ export function StudentSidebar() {
 
   return (
     <>
-      <div className="fixed inset-x-0 top-0 z-30 flex h-14 flex-none items-center justify-between border-b border-[var(--line)] bg-white px-4 md:hidden">
+      <div className="fixed inset-x-0 top-0 z-30 flex h-14 flex-none items-center justify-between border-b border-[var(--line)] bg-[var(--surface)] px-4 md:hidden">
         <Link href="/" className="flex min-w-0 items-center gap-2">
           <LogoMark size={26} />
-          <span className="truncate font-heading text-sm font-extrabold text-[var(--navy-950)]">نابغ</span>
+          <span className="truncate font-heading text-sm font-extrabold text-[var(--heading)]">نابغ</span>
         </Link>
         <button
           onClick={() => setIsOpen(true)}
@@ -61,13 +61,13 @@ export function StudentSidebar() {
       )}
 
       <aside
-        className={`fixed inset-y-0 right-0 z-50 flex w-72 max-w-[80vw] flex-none flex-col gap-1 overflow-y-auto border-e border-[var(--line)] bg-white p-4 transition-transform duration-200 md:static md:z-auto md:w-52 md:max-w-none md:translate-x-0 ${
+        className={`fixed inset-y-0 right-0 z-50 flex w-72 max-w-[80vw] flex-none flex-col gap-1 overflow-y-auto border-e border-[var(--line)] bg-[var(--surface)] p-4 transition-transform duration-200 md:static md:z-auto md:w-52 md:max-w-none md:translate-x-0 ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--line)] pb-4">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-[var(--gold-100)] text-xs font-bold text-[#a9690f]">
+            <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-[var(--gold-100)] text-xs font-bold text-[var(--gold-ink)]">
               {initials(user?.name)}
             </span>
             <div className="min-w-0">
@@ -92,7 +92,7 @@ export function StudentSidebar() {
                 key={item.href}
                 href={item.href}
                 className={`truncate rounded-lg px-3 py-2 text-sm font-semibold ${
-                  isActive ? 'bg-[var(--paper)] text-[var(--navy-950)]' : 'text-[var(--ink-muted)]'
+                  isActive ? 'bg-[var(--paper)] text-[var(--heading)]' : 'text-[var(--ink-muted)]'
                 }`}
               >
                 {item.label}
