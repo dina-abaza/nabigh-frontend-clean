@@ -55,7 +55,7 @@ export function NotificationBell() {
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label={unreadCount > 0 ? `الإشعارات، ${unreadCount} غير مقروء` : 'الإشعارات'}
-        className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] bg-white text-[var(--navy-950)]"
+        className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--heading)]"
       >
         <svg
           width="18"
@@ -81,15 +81,15 @@ export function NotificationBell() {
       {isOpen && (
         <div
           role="menu"
-          className="absolute end-0 z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-lg"
+          className="absolute end-0 z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)] shadow-lg"
         >
           <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-2">
-            <p className="text-sm font-bold text-[var(--navy-950)]">الإشعارات</p>
+            <p className="text-sm font-bold text-[var(--heading)]">الإشعارات</p>
             <button
               type="button"
               onClick={() => void markAllRead()}
               disabled={unreadCount === 0}
-              className="text-xs font-semibold text-[var(--navy-700)] disabled:opacity-40"
+              className="text-xs font-semibold text-[var(--link)] disabled:opacity-40"
             >
               تعليم الكل كمقروء
             </button>
@@ -133,7 +133,7 @@ export function NotificationBell() {
             <Link
               href="/notifications"
               onClick={() => setIsOpen(false)}
-              className="text-xs font-bold text-[var(--navy-950)] hover:underline"
+              className="text-xs font-bold text-[var(--heading)] hover:underline"
             >
               عرض كل الإشعارات
             </Link>
