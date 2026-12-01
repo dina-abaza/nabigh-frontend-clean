@@ -1,5 +1,5 @@
 export const inputClass =
-  'rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--navy-700)]';
+  'rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-[var(--ink)] outline-none focus:border-[var(--link)]';
 
 export const primaryButtonClass =
   'rounded-full bg-[var(--gold-500)] px-6 py-2 font-bold text-[var(--on-gold)] disabled:opacity-50';
