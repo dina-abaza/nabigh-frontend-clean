@@ -47,7 +47,7 @@ function FeaturedCourses() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {courses.map((course) => (
           <Link key={course._id} href={`/courses/${course._id}`} className={`${cardClass} block`}>
-            <p className="font-semibold text-[var(--navy-950)]">{course.title}</p>
+            <p className="font-semibold text-[var(--heading)]">{course.title}</p>
             {teacherName(course) && (
               <p className="mt-1 text-xs text-[var(--ink-muted)]">{teacherName(course)}</p>
             )}
@@ -75,20 +75,20 @@ export default function Home() {
           تعلّم · تحدّى · تفوّق
         </p>
         <h1 className="font-heading mt-2 text-3xl font-extrabold">مدرستك أونلاين في كل المواد</h1>
-        <p className="mx-auto mt-3 max-w-md text-sm text-[#c7cdee]">
+        <p className="mx-auto mt-3 max-w-md text-sm text-[var(--on-navy-muted)]">
           دروس مسجلة تراجعيها في أي وقت، ومتابعة حقيقية لمستواك خطوة بخطوة.
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <Link
             href="/courses"
-            className="rounded-full bg-[var(--gold-500)] px-6 py-2 font-bold text-[var(--navy-950)]"
+            className="rounded-full bg-[var(--gold-500)] px-6 py-2 font-bold text-[var(--on-gold)]"
           >
             اكتشفي الكورسات
           </Link>
           {!isLoading && !user && (
             <Link
               href="/register"
-              className="rounded-full border border-[#3b4784] px-6 py-2 font-semibold text-white"
+              className="rounded-full border border-[var(--navy-border)] px-6 py-2 font-semibold text-white"
             >
               إنشاء حساب
             </Link>
@@ -96,7 +96,7 @@ export default function Home() {
         </div>
         <Link
           href="/become-teacher"
-          className="mt-4 block text-sm text-[#c7cdee] underline"
+          className="mt-4 block text-sm text-[var(--on-navy-muted)] underline"
         >
           هل أنتِ مدرسة؟ قدّمي طلب انضمام
         </Link>
@@ -109,7 +109,7 @@ export default function Home() {
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
           {FEATURES.map((feature) => (
             <div key={feature.title} className="flex gap-3">
-              <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-[var(--gold-100)] text-[#a9690f]">
+              <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-[var(--gold-100)] text-[var(--gold-ink)]">
                 ●
               </span>
               <div>
