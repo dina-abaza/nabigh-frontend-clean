@@ -88,7 +88,7 @@ function ProfileForm({ user }: { user: AuthUser }) {
         </div>
 
         {formError && <p className="text-sm text-[var(--bad)]">{formError}</p>}
-        {successMessage && <p className="text-sm font-semibold text-green-700">{successMessage}</p>}
+        {successMessage && <p className="text-sm font-semibold text-[var(--ok)]">{successMessage}</p>}
 
         <button type="submit" disabled={isSubmitting} className={primaryButtonClass}>
           {isSubmitting ? '...جارٍ الحفظ' : 'حفظ التعديلات'}
@@ -118,7 +118,7 @@ export default function ProfilePage() {
 
   const content = (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-4 sm:p-8">
-      <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">ملفي الشخصي</h1>
+      <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">ملفي الشخصي</h1>
       <ProfileForm key={user.id} user={user} />
     </main>
   );
