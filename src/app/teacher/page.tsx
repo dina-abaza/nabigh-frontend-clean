@@ -49,7 +49,7 @@ function TeacherProfileContent() {
       </div>
       <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
         <dt className="flex-none text-[var(--ink-muted)]">نسبة العمولة</dt>
-        <dd className="font-heading font-bold text-[var(--navy-950)]">
+        <dd className="font-heading font-bold text-[var(--heading)]">
           {profile.commissionPercent}%
         </dd>
       </div>
@@ -72,7 +72,7 @@ export default function TeacherPage() {
   return (
     <RequireRole role="teacher">
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-4 sm:p-8">
-        <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">
+        <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">
           ملف المدرس
         </h1>
         <TeacherProfileContent />
