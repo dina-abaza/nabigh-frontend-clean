@@ -235,7 +235,7 @@ function TeacherPermissionsPanel({
   return (
     <div className="flex flex-col gap-4 border-t border-[var(--line)] p-4">
       <div>
-        <h3 className="mb-2 text-sm font-bold text-[var(--navy-950)]">الدول المسموحة</h3>
+        <h3 className="mb-2 text-sm font-bold text-[var(--heading)]">الدول المسموحة</h3>
         <div className="flex flex-wrap gap-2">
           {countries.map((country) => (
             <button
@@ -243,7 +243,7 @@ function TeacherPermissionsPanel({
               onClick={() => toggleCountry(country._id)}
               className={`rounded-full border px-3 py-1 text-sm ${
                 allowedCountryIds.includes(country._id)
-                  ? 'border-[var(--navy-950)] bg-[var(--navy-950)] text-white'
+                  ? 'border-[var(--chip-active)] bg-[var(--chip-active)] text-white'
                   : 'border-[var(--line)]'
               }`}
             >
@@ -257,7 +257,7 @@ function TeacherPermissionsPanel({
       </div>
 
       <div>
-        <h3 className="mb-2 text-sm font-bold text-[var(--navy-950)]">المواد المسموحة</h3>
+        <h3 className="mb-2 text-sm font-bold text-[var(--heading)]">المواد المسموحة</h3>
         <div className="mb-2 flex flex-wrap gap-2">
           {allowedSubjectIds.map((id) => (
             <span
@@ -291,7 +291,7 @@ function TeacherPermissionsPanel({
       </div>
 
       {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
-      {successMessage && <p className="text-sm font-semibold text-green-700">{successMessage} ✓</p>}
+      {successMessage && <p className="text-sm font-semibold text-[var(--ok)]">{successMessage} ✓</p>}
 
       <div className="flex flex-wrap gap-2">
         <button onClick={handleSave} disabled={isSubmitting} className={`${primaryButtonClass} w-fit`}>
@@ -358,7 +358,7 @@ function AdminTeachersContent() {
   return (
     <div className="flex flex-col gap-6">
       <div className={cardClass}>
-        <h2 className="mb-3 font-heading font-bold text-[var(--navy-950)]">إنشاء مدرس مباشرة</h2>
+        <h2 className="mb-3 font-heading font-bold text-[var(--heading)]">إنشاء مدرس مباشرة</h2>
         <CreateTeacherForm onCreated={refresh} />
       </div>
 
@@ -397,7 +397,7 @@ function AdminTeachersContent() {
                     ) : (
                       <button
                         onClick={() => setEditingId(teacher._id)}
-                        className="font-heading font-bold text-[var(--navy-950)] underline"
+                        className="font-heading font-bold text-[var(--heading)] underline"
                       >
                         {teacher.commissionPercent}%
                       </button>
@@ -473,7 +473,7 @@ export default function AdminTeachersPage() {
   return (
     <RequireRole role="admin">
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 p-4 sm:p-8">
-        <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">
+        <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">
           إدارة المدرسين
         </h1>
         <AdminTeachersContent />
