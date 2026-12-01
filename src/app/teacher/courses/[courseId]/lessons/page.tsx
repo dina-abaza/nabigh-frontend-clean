@@ -162,7 +162,7 @@ function LessonVideoPanel({ lesson, onUpdated }: { lesson: Lesson; onUpdated: (l
         <span className="text-[var(--ink-muted)]">
           حالة الفيديو: {lesson.video ? VIDEO_STATUS_LABELS[lesson.video.status] ?? lesson.video.status : 'لم يُرفع بعد'}
         </span>
-        <button onClick={refreshStatus} disabled={isBusy} className="text-xs underline text-[var(--navy-950)]">
+        <button onClick={refreshStatus} disabled={isBusy} className="text-xs underline text-[var(--heading)]">
           تحديث الحالة
         </button>
       </div>
@@ -293,7 +293,7 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
             <p className="text-xs text-[var(--ink-muted)]">{lesson.durationMinutes} دقيقة</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => setIsEditing(true)} className="text-xs underline text-[var(--navy-950)]">
+            <button onClick={() => setIsEditing(true)} className="text-xs underline text-[var(--heading)]">
               تعديل
             </button>
             <button onClick={deleteLesson} disabled={isSubmitting} className="text-xs text-[var(--bad)]">
@@ -338,7 +338,7 @@ function LessonsContent({ courseId }: { courseId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <div className={cardClass}>
-        <h2 className="mb-3 font-heading font-bold text-[var(--navy-950)]">إضافة درس</h2>
+        <h2 className="mb-3 font-heading font-bold text-[var(--heading)]">إضافة درس</h2>
         <AddLessonForm courseId={courseId} onCreated={refresh} />
       </div>
 
@@ -369,8 +369,8 @@ export default function TeacherLessonsPage() {
     <RequireRole role={['teacher', 'admin']}>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="font-heading text-2xl font-extrabold text-[var(--navy-950)]">دروس الكورس</h1>
-          <Link href={`/teacher/courses/${params.courseId}`} className="text-sm text-[var(--navy-950)] underline">
+          <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">دروس الكورس</h1>
+          <Link href={`/teacher/courses/${params.courseId}`} className="text-sm text-[var(--heading)] underline">
             الرجوع لبيانات الكورس
           </Link>
         </div>
