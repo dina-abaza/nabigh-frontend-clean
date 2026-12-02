@@ -6,8 +6,9 @@ import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
+import { LessonPlayer } from '@/components/LessonPlayer';
 import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
-import type { Lesson } from '@/lib/types';
+import type { Lesson, LessonPlayback } from '@/lib/types';
 
 const VIDEO_STATUS_LABELS: Record<string, string> = {
   awaiting_upload: 'بانتظار الرفع',
@@ -16,77 +17,167 @@ const VIDEO_STATUS_LABELS: Record<string, string> = {
   failed: 'فشل',
 };
 
+/**
+ * نموذج إضافة درس بخطوة واحدة: العنوان والترتيب والفيديو (ملف أو رابط) معًا.
+ * التسلسل: إنشاء الدرس ثم جلسة رفع الفيديو ثم رفع الملف مباشرة للمزود.
+ * المدة لم تعد مطلوبة هنا؛ الخادم يحسبها تلقائيًا من الفيديو بعد المعالجة.
+ */
 function AddLessonForm({ courseId, onCreated }: { courseId: string; onCreated: () => void }) {
   const [title, setTitle] = useState('');
   const [order, setOrder] = useState('');
-  const [durationMinutes, setDurationMinutes] = useState('');
+  const [videoMode, setVideoMode] = useState<'file' | 'url'>('file');
+  const [file, setFile] = useState<File | null>(null);
+  const [sourceUrl, setSourceUrl] = useState('');
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  function resetForm() {
+    setTitle('');
+    setOrder('');
+    setFile(null);
+    setSourceUrl('');
+    setUploadPercent(null);
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setIsSubmitting(true);
     setError(null);
+    setMessage(null);
+    setUploadPercent(null);
     try {
-      await api.post('/lessons', {
+      // 1) إنشاء الدرس بدون مدة (تُشتق من الفيديو لاحقًا)
+      const created = await api.post('/lessons', {
         courseId,
         title,
         order: Number(order),
-        durationMinutes: Number(durationMinutes),
       });
-      setTitle('');
-      setOrder('');
-      setDurationMinutes('');
+      const lessonId = created.data.data._id as string;
+
+      // 2) ربط الفيديو إن وُجد: ملف يُرفع مباشرة، أو رابط يستورده المزود
+      if (videoMode === 'file' && file) {
+        const session = await api.post(`/lessons/${lessonId}/video-upload`, {
+          mimeType: file.type,
+        });
+        const { upload } = session.data.data;
+        if (upload.mode === 'direct') {
+          // رابط الرفع الموقع خاص بالمزود: لا يُرسل إليه توكن الـ API
+          await axios.put(upload.url, file, {
+            headers: { 'Content-Type': file.type },
+            onUploadProgress: (progressEvent) => {
+              if (progressEvent.total) {
+                setUploadPercent(Math.round((progressEvent.loaded * 100) / progressEvent.total));
+              }
+            },
+          });
+          setMessage('تم إنشاء الدرس ورفع الفيديو؛ جارٍ المعالجة من المزود.');
+        } else {
+          setMessage(
+            `تم إنشاء الدرس، لكن مزود الفيديو الحالي يحتاج وضع رفع "${upload.mode}" غير مُفعّل في هذه النسخة من الواجهة بعد.`,
+          );
+        }
+      } else if (videoMode === 'url' && sourceUrl.trim()) {
+        await api.post(`/lessons/${lessonId}/video-upload`, { sourceUrl: sourceUrl.trim() });
+        setMessage('تم إنشاء الدرس وإرسال الرابط؛ جارٍ استيراد الفيديو ومعالجته من المزود.');
+      } else {
+        setMessage('تم إنشاء الدرس. يمكنك إضافة الفيديو لاحقًا من بطاقة الدرس.');
+      }
+
+      resetForm();
       onCreated();
     } catch (apiError) {
       setError(getApiErrorMessage(apiError).message);
     } finally {
       setIsSubmitting(false);
+      setUploadPercent(null);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3">
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-[var(--ink-muted)]">عنوان الدرس</label>
-        <input
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          required
-          className={inputClass}
-        />
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-1">
+          <label className="text-xs text-[var(--ink-muted)]">عنوان الدرس</label>
+          <input
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            required
+            className={inputClass}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-xs text-[var(--ink-muted)]">الترتيب</label>
+          <input
+            type="number"
+            min={1}
+            value={order}
+            onChange={(event) => setOrder(event.target.value)}
+            required
+            className={`w-20 ${inputClass}`}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-xs text-[var(--ink-muted)]">الفيديو (اختياري)</label>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setVideoMode('file')}
+              className={`${ghostButtonClass} !px-3 !py-1 text-xs ${videoMode === 'file' ? 'border-[var(--heading)]' : ''}`}
+            >
+              ملف من الجهاز
+            </button>
+            <button
+              type="button"
+              onClick={() => setVideoMode('url')}
+              className={`${ghostButtonClass} !px-3 !py-1 text-xs ${videoMode === 'url' ? 'border-[var(--heading)]' : ''}`}
+            >
+              رابط مباشر
+            </button>
+          </div>
+        </div>
+        {videoMode === 'file' ? (
+          <input
+            type="file"
+            accept="video/*"
+            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            disabled={isSubmitting}
+            className="text-xs"
+          />
+        ) : (
+          <input
+            type="url"
+            placeholder="https://..."
+            value={sourceUrl}
+            onChange={(event) => setSourceUrl(event.target.value)}
+            disabled={isSubmitting}
+            className={`${inputClass} !py-1 text-xs`}
+          />
+        )}
+        <button type="submit" disabled={isSubmitting} className={primaryButtonClass}>
+          {isSubmitting ? '...جارٍ الإضافة' : '+ إضافة درس'}
+        </button>
       </div>
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-[var(--ink-muted)]">الترتيب</label>
-        <input
-          type="number"
-          min={1}
-          value={order}
-          onChange={(event) => setOrder(event.target.value)}
-          required
-          className={`w-20 ${inputClass}`}
-        />
-      </div>
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-[var(--ink-muted)]">المدة (دقيقة)</label>
-        <input
-          type="number"
-          min={1}
-          max={1440}
-          value={durationMinutes}
-          onChange={(event) => setDurationMinutes(event.target.value)}
-          required
-          className={`w-24 ${inputClass}`}
-        />
-      </div>
-      <button type="submit" disabled={isSubmitting} className={primaryButtonClass}>
-        {isSubmitting ? '...جارٍ الإضافة' : '+ إضافة درس'}
-      </button>
+
+      {/* شريط تقدم رفع الملف يظهر أثناء الرفع فقط */}
+      {uploadPercent !== null && (
+        <div className="h-2 w-full overflow-hidden rounded bg-[var(--ink-muted)]/20">
+          <div
+            className="h-full bg-[var(--heading)] transition-all"
+            style={{ width: `${uploadPercent}%` }}
+          />
+          <span className="text-xs">{uploadPercent}%</span>
+        </div>
+      )}
+
+      {message && <p className="text-sm text-[var(--ink-muted)]">{message}</p>}
       {error && <p className="w-full text-sm text-[var(--bad)]">{error}</p>}
     </form>
   );
 }
 
+/** لوحة فيديو لدرس موجود بلا فيديو أو بحاجة لمتابعة حالة المعالجة. */
 function LessonVideoPanel({ lesson, onUpdated }: { lesson: Lesson; onUpdated: (lesson: Lesson) => void }) {
   const [mode, setMode] = useState<'file' | 'url' | null>(null);
   const [sourceUrl, setSourceUrl] = useState('');
@@ -109,17 +200,17 @@ function LessonVideoPanel({ lesson, onUpdated }: { lesson: Lesson; onUpdated: (l
     }
   }
 
-  async function handleFilePicked(file: File) {
+  async function handleFilePicked(pickedFile: File) {
     setIsBusy(true);
     setError(null);
     setMessage(null);
     try {
-      const response = await api.post(`/lessons/${lesson._id}/video-upload`, { mimeType: file.type });
+      const response = await api.post(`/lessons/${lesson._id}/video-upload`, { mimeType: pickedFile.type });
       const { upload } = response.data.data;
 
       if (upload.mode === 'direct') {
-        await axios.put(upload.url, file, {
-          headers: { 'Content-Type': file.type },
+        await axios.put(upload.url, pickedFile, {
+          headers: { 'Content-Type': pickedFile.type },
           onUploadProgress: (progressEvent) => {
             if (progressEvent.total) {
               setUploadPercent(Math.round((progressEvent.loaded * 100) / progressEvent.total));
@@ -177,22 +268,32 @@ function LessonVideoPanel({ lesson, onUpdated }: { lesson: Lesson; onUpdated: (l
           </button>
         </div>
       ) : mode === 'file' ? (
-        <div className="flex items-center gap-2">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="video/*"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) handleFilePicked(file);
-            }}
-            disabled={isBusy}
-            className="text-xs"
-          />
-          {uploadPercent !== null && <span className="text-xs">{uploadPercent}%</span>}
-          <button onClick={() => setMode(null)} className="text-xs text-[var(--ink-muted)]">
-            إلغاء
-          </button>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="video/*"
+              onChange={(event) => {
+                const pickedFile = event.target.files?.[0];
+                if (pickedFile) handleFilePicked(pickedFile);
+              }}
+              disabled={isBusy}
+              className="text-xs"
+            />
+            <button onClick={() => setMode(null)} className="text-xs text-[var(--ink-muted)]">
+              إلغاء
+            </button>
+          </div>
+          {uploadPercent !== null && (
+            <div className="h-2 w-full overflow-hidden rounded bg-[var(--ink-muted)]/20">
+              <div
+                className="h-full bg-[var(--heading)] transition-all"
+                style={{ width: `${uploadPercent}%` }}
+              />
+              <span className="text-xs">{uploadPercent}%</span>
+            </div>
+          )}
         </div>
       ) : (
         <form onSubmit={handleUrlImport} className="flex items-center gap-2">
@@ -219,11 +320,65 @@ function LessonVideoPanel({ lesson, onUpdated }: { lesson: Lesson; onUpdated: (l
   );
 }
 
+/**
+ * معاينة الفيديو للمدرس: تجلب رابط تشغيل مؤقتًا من endpoint المعاينة
+ * وتعرضه بنفس مشغل الطالب. تظهر فقط عندما يكون الفيديو جاهزًا.
+ */
+function LessonPreview({ lesson }: { lesson: Lesson }) {
+  const [playback, setPlayback] = useState<LessonPlayback | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
+
+  async function loadPreview() {
+    setIsBusy(true);
+    setError(null);
+    try {
+      const response = await api.get(`/lessons/${lesson._id}/playback-preview`);
+      setPlayback(response.data.data.playback);
+      setIsOpen(true);
+    } catch (apiError) {
+      setError(getApiErrorMessage(apiError).message);
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  if (lesson.video?.status !== 'ready') return null;
+
+  return (
+    <div className="mt-2 flex flex-col gap-2">
+      {!isOpen ? (
+        <div className="flex items-center gap-2">
+          <button onClick={loadPreview} disabled={isBusy} className="text-xs underline text-[var(--heading)]">
+            {isBusy ? '...جارٍ تحميل المعاينة' : 'معاينة الفيديو'}
+          </button>
+          {error && <span className="text-xs text-[var(--bad)]">{error}</span>}
+        </div>
+      ) : (
+        playback && (
+          <div className="flex flex-col gap-1">
+            <div className="aspect-video w-full overflow-hidden rounded bg-black">
+              <LessonPlayer playback={playback} onPlaybackError={loadPreview} />
+            </div>
+            <button onClick={() => setIsOpen(false)} className="self-start text-xs text-[var(--ink-muted)]">
+              إغلاق المعاينة
+            </button>
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
 function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => void }) {
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(lesson.title);
   const [order, setOrder] = useState(String(lesson.order));
-  const [durationMinutes, setDurationMinutes] = useState(String(lesson.durationMinutes));
+  // حقل المدة في التعديل يدوي اختياري: الفراغ يعني الإبقاء على القيمة الحالية
+  const [durationMinutes, setDurationMinutes] = useState(
+    lesson.durationMinutes != null ? String(lesson.durationMinutes) : '',
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -234,7 +389,8 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
       await api.patch(`/lessons/${lesson._id}`, {
         title,
         order: Number(order),
-        durationMinutes: Number(durationMinutes),
+        // لا نرسل مدة فارغة حتى لا تفشل تحققات الحد الأدنى
+        ...(durationMinutes.trim() ? { durationMinutes: Number(durationMinutes) } : {}),
       });
       setIsEditing(false);
       onChanged();
@@ -273,9 +429,10 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
             type="number"
             min={1}
             max={1440}
+            placeholder="المدة (دقيقة)"
             value={durationMinutes}
             onChange={(event) => setDurationMinutes(event.target.value)}
-            className={`w-24 ${inputClass}`}
+            className={`w-28 ${inputClass}`}
           />
           <button onClick={saveEdits} disabled={isSubmitting} className={`${primaryButtonClass} !px-3 !py-1 text-xs`}>
             حفظ
@@ -290,7 +447,10 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
             <p className="font-semibold">
               {lesson.order}. {lesson.title}
             </p>
-            <p className="text-xs text-[var(--ink-muted)]">{lesson.durationMinutes} دقيقة</p>
+            {/* المدة تُعرض بعد حسابها من الفيديو فقط */}
+            {lesson.durationMinutes != null && (
+              <p className="text-xs text-[var(--ink-muted)]">{lesson.durationMinutes} دقيقة</p>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => setIsEditing(true)} className="text-xs underline text-[var(--heading)]">
@@ -306,6 +466,7 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
       {error && <p className="mt-2 text-sm text-[var(--bad)]">{error}</p>}
 
       <LessonVideoPanel lesson={lesson} onUpdated={onChanged} />
+      <LessonPreview lesson={lesson} />
     </div>
   );
 }

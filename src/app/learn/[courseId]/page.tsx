@@ -64,7 +64,8 @@ function LearnCourseContent({ courseId }: { courseId: string }) {
               <div className="min-w-0">
                 <p className="truncate font-semibold">{lesson.title}</p>
                 <p className="text-xs text-[var(--ink-muted)]">
-                  {lesson.durationMinutes} دقيقة
+                  {/* المدة تظهر بعد جاهزية الفيديو وحسابها على الخادم */}
+                  {lesson.durationMinutes != null && `${lesson.durationMinutes} دقيقة`}
                   {lesson.completed && ' · مكتمل ✓'}
                 </p>
               </div>

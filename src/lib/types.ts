@@ -98,7 +98,8 @@ export interface Lesson {
   courseId: string;
   title: string;
   order: number;
-  durationMinutes: number;
+  // قد تكون غير محددة حتى يجهز الفيديو ويحسبها الخادم تلقائيًا
+  durationMinutes?: number;
   status: LessonStatus;
   video?: { status: LessonVideoStatus };
   createdAt: string;
@@ -163,7 +164,8 @@ export interface LearnerLesson {
   _id: string;
   title: string;
   order: number;
-  durationMinutes: number;
+  // تظهر بعد جاهزية الفيديو وحساب المدة على الخادم
+  durationMinutes?: number;
   completed: boolean;
   completedAt: string | null;
   unlocked: boolean;
