@@ -169,7 +169,7 @@ function CreateSessionForm({ onCreated }: { onCreated: () => void }) {
     setNotice(null);
     setIsSubmitting(true);
     try {
-      await api.post('/live-sessions', {
+      const response = await api.post('/live-sessions', {
         courseId,
         topic,
         startsAt: localInputToIso(startsAt),
@@ -177,8 +177,12 @@ function CreateSessionForm({ onCreated }: { onCreated: () => void }) {
         capacity,
       });
       setTopic('');
+      // تنبيه إيميل تأكيد Zoom يخص وضع الحساب لكل مدرس فقط —
+      // في الوضع المشترك لا يُنشأ حساب Zoom للمدرس ولا يصله أي إيميل
       setNotice(
-        'تم إنشاء الحصة. لو دي أول حصة ليكِ، هيوصلك إيميل من Zoom لتأكيد حسابك مرة واحدة، لازم تأكدي منه قبل بدء الحصة.'
+        response.data.data?.hostMode === 'shared'
+          ? 'تم إنشاء الحصة.'
+          : 'تم إنشاء الحصة. لو دي أول حصة ليكِ، هيوصلك إيميل من Zoom لتأكيد حسابك مرة واحدة، لازم تأكدي منه قبل بدء الحصة.'
       );
       setCalendarKey((key) => key + 1);
       onCreated();
@@ -228,7 +232,7 @@ function CreateSessionForm({ onCreated }: { onCreated: () => void }) {
             type="number"
             min={15}
             max={maxDuration}
-            step={15}
+            step={5}
             value={durationMinutes}
             onChange={(e) => setDurationMinutes(Number(e.target.value))}
             required
