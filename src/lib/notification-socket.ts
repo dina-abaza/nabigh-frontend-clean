@@ -5,6 +5,7 @@
 //   فمفيش حاجة تظبطها غير NEXT_PUBLIC_API_BASE_URL.
 
 import { io, type Socket } from 'socket.io-client';
+import type { LiveSession } from './types';
 
 // اسم الحدث اللي بيبعته السيرفر مع كل إشعار جديد
 export const NOTIFICATION_EVENT = 'notification:new';
@@ -41,5 +42,50 @@ export function createNotificationSocket(token: string): Socket | null {
     reconnectionDelayMax: 15000,
     randomizationFactor: 0.5,
     timeout: 10000,
+  });
+}
+
+// اسم حدث تحديث الحصص اللايف اللي بيبعته السيرفر للمشتركين النشطين في الكورس
+export const LIVE_SESSION_UPSERT_EVENT = 'live-session:upsert';
+
+// شكل الحصة اللي بيوصل بيها الحدث (نفس كائن الحصة العام من الـAPI —
+// هوا نوع LiveSession بالظبط، بس من غير isBooked لأنها بتتحسب لكل طالب في القايمة)
+export type LiveSessionUpsertPayload = Omit<LiveSession, 'isBooked'>;
+
+// سجل المستمعين المحليين: بنفصلهم عن الـsocket نفسه عشان الصفحات تشترك وتلغي
+// اشتراكها بحرية من غير ما تلعب في listeners السوكيت المشترك
+const upsertListeners = new Set<(session: LiveSessionUpsertPayload) => void>();
+const reconnectListeners = new Set<() => void>();
+
+// اشتراك في تحديثات الحصص — بيرجع دالة إلغاء الاشتراك
+export function onLiveSessionUpsert(
+  callback: (session: LiveSessionUpsertPayload) => void
+): () => void {
+  upsertListeners.add(callback);
+  return () => upsertListeners.delete(callback);
+}
+
+// اشتراك في حدث عودة الاتصال بعد انقطاع — الصفحة تجيب البيانات مرة واحدة
+// لتعويض الأحداث اللي فاتت أثناء الانقطاع
+export function onSocketReconnect(callback: () => void): () => void {
+  reconnectListeners.add(callback);
+  return () => reconnectListeners.delete(callback);
+}
+
+// بيربط أحداث الحصص على سوكيت الإشعارات المشترك — يُستدعى مرة واحدة عند إنشاء الاتصال
+export function attachLiveSessionEvents(socket: Socket): void {
+  socket.on(LIVE_SESSION_UPSERT_EVENT, (session: LiveSessionUpsertPayload) => {
+    upsertListeners.forEach((callback) => callback(session));
+  });
+
+  // أول اتصال مش إعادة اتصال — بنستنى disconnect حقيقي قبل ما نعتبر أي connect تاني "عودة"
+  let disconnected = false;
+  socket.on('disconnect', () => {
+    disconnected = true;
+  });
+  socket.on('connect', () => {
+    if (!disconnected) return;
+    disconnected = false;
+    reconnectListeners.forEach((callback) => callback());
   });
 }

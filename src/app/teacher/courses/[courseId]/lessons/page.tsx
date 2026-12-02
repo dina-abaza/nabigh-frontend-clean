@@ -187,6 +187,30 @@ function LessonVideoPanel({ lesson, onUpdated }: { lesson: Lesson; onUpdated: (l
   const [isBusy, setIsBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // زر إشعار الطلاب بجاهزية الفيديو — الباك يرفض بتكرار 409 لو اتبعت قبل كده
+  const [isNotifying, setIsNotifying] = useState(false);
+  const [notifiedAt, setNotifiedAt] = useState<string | null>(
+    lesson.video?.studentsNotifiedAt ?? null
+  );
+
+  async function notifyStudents() {
+    setError(null);
+    setMessage(null);
+    setIsNotifying(true);
+    try {
+      const response = await api.post(`/lessons/${lesson._id}/notify-video`);
+      setNotifiedAt(response.data.data?.notifiedAt ?? new Date().toISOString());
+      setMessage(`اتبعت الإشعار لـ ${response.data.data?.studentsCount ?? 0} طالب`);
+    } catch (apiError) {
+      const apiMessage = getApiErrorMessage(apiError).message;
+      setError(apiMessage);
+      // 409 "أُرسل من قبل" — نعلّم الزر كمُرسل حتى لا يتكرر الضغط
+      if (apiMessage.includes('من قبل')) setNotifiedAt(new Date().toISOString());
+    } finally {
+      setIsNotifying(false);
+    }
+  }
+
   async function refreshStatus() {
     setIsBusy(true);
     setError(null);
@@ -256,6 +280,18 @@ function LessonVideoPanel({ lesson, onUpdated }: { lesson: Lesson; onUpdated: (l
         <button onClick={refreshStatus} disabled={isBusy} className="text-xs underline text-[var(--heading)]">
           تحديث الحالة
         </button>
+        {lesson.video?.status === 'ready' &&
+          (notifiedAt ? (
+            <span className="text-xs text-[var(--ink-muted)]">تم إشعار الطلاب ✓</span>
+          ) : (
+            <button
+              onClick={notifyStudents}
+              disabled={isNotifying}
+              className="text-xs underline text-[var(--heading)]"
+            >
+              {isNotifying ? '...جارٍ الإرسال' : 'إشعار الطلاب بجاهزية الفيديو'}
+            </button>
+          ))}
       </div>
 
       {!mode ? (

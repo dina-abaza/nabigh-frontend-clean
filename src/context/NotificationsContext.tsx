@@ -41,6 +41,7 @@ import {
 import {
   AUTH_ERROR_MESSAGE,
   NOTIFICATION_EVENT,
+  attachLiveSessionEvents,
   createNotificationSocket,
   getApiOrigin,
 } from '@/lib/notification-socket';
@@ -176,6 +177,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
     const socket = createNotificationSocket(token);
     if (!socket) return; // مفيش أصل متاح، هنظهر حالة "offline" من القيم المعروضة
+
+    // نركب أحداث الحصص اللايف على نفس الاتصال المشترك (من غير اتصال جديد)
+    attachLiveSessionEvents(socket);
 
     let syncTimer: ReturnType<typeof setTimeout> | null = null;
     let hasConnectedOnce = false;

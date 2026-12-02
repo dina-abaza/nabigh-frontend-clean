@@ -10,6 +10,7 @@ import { RequireRole } from '@/components/RequireRole';
 import { StudentSidebar } from '@/components/StudentSidebar';
 import { DashboardTopbar } from '@/components/DashboardTopbar';
 import { SESSION_STATUS_LABELS, canJoinNow, formatSessionTime } from '@/lib/live-sessions';
+import { onLiveSessionUpsert, onSocketReconnect } from '@/lib/notification-socket';
 import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import type { LiveSession, Subscription } from '@/lib/types';
 
@@ -141,6 +142,31 @@ function StudentLiveSessionsContent() {
       isMounted = false;
     };
   }, [courseId, reloadKey]);
+
+  // التحديث اللحظي: السيرفر بيبعت الحصة لكل مشترك عند إضافتها أو تعديلها أو إلغائها
+  // أو بدئها، فبنحدّث القايمة في مكانها من غير refresh ولا polling
+  useEffect(() => {
+    if (!courseId) return;
+    const unsubscribeUpsert = onLiveSessionUpsert((incoming) => {
+      if (incoming.courseId !== courseId) return; // الحدث لكل كورسات الطالب المشترك فيها
+      setSessions((current) => {
+        const index = current.findIndex((session) => session.id === incoming.id);
+        // isBooked مش بيجي في حمولة الحدث — بنحافظ عليه لو الحصة موجودة
+        const merged = index >= 0 ? { ...current[index], ...incoming } : incoming;
+        const next = index >= 0 ? [...current] : [...current, merged];
+        if (index >= 0) next[index] = merged;
+        // نفس ترتيب الـAPI: الأقرب ميعادًا الأول
+        next.sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+        return next;
+      });
+    });
+    // لو الاتصال قطع ورجع، نجيب القايمة مرة واحدة لتعويض اللي فات
+    const unsubscribeReconnect = onSocketReconnect(refresh);
+    return () => {
+      unsubscribeUpsert();
+      unsubscribeReconnect();
+    };
+  }, [courseId, refresh]);
 
   if (isLoading) return <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>;
   if (error) return <p className="text-[var(--bad)]">{error}</p>;

@@ -277,6 +277,27 @@ function CreateSessionForm({ onCreated }: { onCreated: () => void }) {
 function SessionRow({ session, onChanged }: { session: LiveSession; onChanged: () => void }) {
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // زر إشعار الطلاب بالحصة — مرة واحدة بس، والباك يرفض التكرار بـ409
+  const [notifiedAt, setNotifiedAt] = useState<string | null>(session.studentsNotifiedAt ?? null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function notifyStudents() {
+    setIsBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await api.post(`/live-sessions/${session.id}/notify-students`);
+      setNotifiedAt(response.data.data?.notifiedAt ?? new Date().toISOString());
+      setNotice(`اتبعت الإشعار لـ ${response.data.data?.studentsCount ?? 0} طالب`);
+    } catch (apiError) {
+      const apiMessage = getApiErrorMessage(apiError).message;
+      setError(apiMessage);
+      // 409 "أُرسل من قبل" — نعلّم الزر كمُرسل حتى لا يتكرر الضغط
+      if (apiMessage.includes('من قبل')) setNotifiedAt(new Date().toISOString());
+    } finally {
+      setIsBusy(false);
+    }
+  }
 
   // إلغاء أو إنهاء: طلب بسيط ثم تحديث القائمة
   async function run(action: 'cancel' | 'end') {
@@ -324,8 +345,17 @@ function SessionRow({ session, onChanged }: { session: LiveSession; onChanged: (
             إلغاء الحصة
           </button>
         )}
+        {(session.status === 'scheduled' || session.status === 'live') &&
+          (notifiedAt ? (
+            <span className="self-center text-xs text-[var(--ink-muted)]">تم إشعار الطلاب ✓</span>
+          ) : (
+            <button onClick={notifyStudents} disabled={isBusy} className={`${ghostButtonClass} !py-1.5 text-sm`}>
+              إشعار الطلاب
+            </button>
+          ))}
       </div>
       {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
+      {notice && <p className="text-sm text-[var(--ok)]">{notice}</p>}
     </div>
   );
 }

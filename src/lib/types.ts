@@ -101,7 +101,11 @@ export interface Lesson {
   // قد تكون غير محددة حتى يجهز الفيديو ويحسبها الخادم تلقائيًا
   durationMinutes?: number;
   status: LessonStatus;
-  video?: { status: LessonVideoStatus };
+  video?: {
+    status: LessonVideoStatus;
+    // متى أُرسل إشعار جاهزية الفيديو للطلاب — null يعني لم يُرسل بعد
+    studentsNotifiedAt?: string | null;
+  };
   createdAt: string;
   updatedAt: string;
 }
@@ -336,6 +340,8 @@ export interface LiveSession {
   bookedCount: number;
   status: LiveSessionStatus;
   joinWindowMinutes: number;
+  // متى أُرسل إشعار "حصة جديدة" للطلاب — null يعني لم يُرسل بعد
+  studentsNotifiedAt?: string | null;
   // بيرجع في قائمة الطالب بس
   isBooked?: boolean;
 }
