@@ -7,7 +7,7 @@ import { Logo } from '@/components/Logo';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { NotificationBell } from '@/components/NotificationBell';
 
-const DASHBOARD_PATH_PREFIXES = ['/admin', '/teacher', '/my-courses', '/payments', '/profile'];
+const DASHBOARD_PATH_PREFIXES = ['/admin', '/teacher', '/my-courses', '/payments', '/profile', '/live-sessions'];
 
 function isDashboardPath(pathname: string) {
   return DASHBOARD_PATH_PREFIXES.some(
