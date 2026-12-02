@@ -92,13 +92,8 @@ function AvailabilityCalendar({
                 {dayFormatter.format(new Date(`${day.date}T12:00:00`))}
               </p>
               <div className="flex max-h-56 flex-col gap-1 overflow-y-auto">
-                {day.slots
-                  .filter((slot) => {
-                    // عرض ساعات اليوم المعتادة فقط حتى لا تطول القائمة
-                    const hour = new Date(slot.start).getHours();
-                    return hour >= 7 && hour <= 23;
-                  })
-                  .map((slot) => {
+                {/* كل ساعات اليوم (24 ساعة) — القائمة تتمرر داخليًا فلا تطول الصفحة */}
+                {day.slots.map((slot) => {
                     const isSelected = slot.start === selectedIso;
                     return slot.free ? (
                       <button
