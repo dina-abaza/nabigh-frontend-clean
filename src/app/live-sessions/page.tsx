@@ -1,0 +1,195 @@
+'use client';
+
+// شاشة الطالب للحصص اللايف: يختار كورس مشترك فيه، يشوف حصصه، يحجز/يلغي، ويدخل في الميعاد.
+// الدخول نفسه بيتم في صفحة الغرفة (/live-sessions/[id]/room) والباك اند هو اللي بيفحص الاشتراك والحجز والوقت.
+
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
+import { api, getApiErrorMessage } from '@/lib/api';
+import { RequireRole } from '@/components/RequireRole';
+import { StudentSidebar } from '@/components/StudentSidebar';
+import { DashboardTopbar } from '@/components/DashboardTopbar';
+import { SESSION_STATUS_LABELS, canJoinNow, formatSessionTime } from '@/lib/live-sessions';
+import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
+import type { LiveSession, Subscription } from '@/lib/types';
+
+function SessionCard({ session, onChanged }: { session: LiveSession; onChanged: () => void }) {
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // نحدّث "الوقت الحالي" كل 30 ثانية عشان زر الدخول يتفعل لوحده في ميعاده
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  async function toggleBooking() {
+    setIsBusy(true);
+    setError(null);
+    try {
+      if (session.isBooked) {
+        await api.delete(`/live-sessions/${session.id}/bookings/mine`);
+      } else {
+        await api.post(`/live-sessions/${session.id}/bookings`);
+      }
+      onChanged();
+    } catch (apiError) {
+      // مثلًا: الحصة مكتملة العدد / الحجز بعد البدء
+      setError(getApiErrorMessage(apiError).message);
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  const isOpen = session.status === 'scheduled' || session.status === 'live';
+  const canJoin = session.isBooked && canJoinNow(session, now);
+
+  return (
+    <div className={`${cardClass} flex flex-col gap-2`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="truncate font-semibold">{session.topic}</p>
+          <p className="text-sm text-[var(--ink-muted)]">
+            {formatSessionTime(session.startsAt)} · {session.durationMinutes} دقيقة · المحجوز{' '}
+            {session.bookedCount}/{session.capacity}
+          </p>
+        </div>
+        <span className="flex-none rounded-full border border-[var(--line)] px-3 py-1 text-xs">
+          {SESSION_STATUS_LABELS[session.status]}
+        </span>
+      </div>
+      {isOpen && (
+        <div className="flex flex-wrap gap-2">
+          {canJoin && (
+            <Link href={`/live-sessions/${session.id}/room`} className={`${primaryButtonClass} !py-1.5 text-sm`}>
+              ادخلي الحصة
+            </Link>
+          )}
+          <button
+            onClick={toggleBooking}
+            disabled={isBusy}
+            className={`${session.isBooked ? ghostButtonClass : primaryButtonClass} !py-1.5 text-sm`}
+          >
+            {session.isBooked ? 'إلغاء الحجز' : 'احجزي مقعدك'}
+          </button>
+        </div>
+      )}
+      {session.isBooked && !canJoin && isOpen && (
+        <p className="text-xs text-[var(--ink-muted)]">
+          زر الدخول بيظهر قبل الحصة بـ {session.joinWindowMinutes} دقايق. بعد الدخول هتستني في غرفة الانتظار لحد ما المدرس يقبلك.
+        </p>
+      )}
+      {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
+    </div>
+  );
+}
+
+function StudentLiveSessionsContent() {
+  const [courses, setCourses] = useState<{ id: string; title: string }[]>([]);
+  const [courseId, setCourseId] = useState('');
+  const [sessions, setSessions] = useState<LiveSession[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const refresh = useCallback(() => setReloadKey((key) => key + 1), []);
+
+  // الكورسات اللي الطالب مشترك فيها اشتراك نشط (الحصص متاحة لهم بس)
+  useEffect(() => {
+    let isMounted = true;
+    api
+      .get('/subscriptions/mine', { params: { limit: 100 } })
+      .then((response) => {
+        const active = (response.data.data.subscriptions as Subscription[])
+          .filter((subscription) => subscription.status === 'active')
+          .map((subscription) =>
+            typeof subscription.courseId === 'string'
+              ? { id: subscription.courseId, title: subscription.courseId }
+              : { id: subscription.courseId._id, title: subscription.courseId.title }
+          );
+        if (!isMounted) return;
+        setCourses(active);
+        if (active.length > 0) setCourseId((current) => current || active[0].id);
+        else setIsLoading(false);
+      })
+      .catch((apiError) => {
+        if (isMounted) {
+          setError(getApiErrorMessage(apiError).message);
+          setIsLoading(false);
+        }
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // حصص الكورس المختار
+  useEffect(() => {
+    if (!courseId) return;
+    let isMounted = true;
+    api
+      .get('/live-sessions', { params: { courseId, limit: 50 } })
+      .then((response) => {
+        if (isMounted) setSessions(response.data.data.sessions);
+      })
+      .catch((apiError) => {
+        if (isMounted) setError(getApiErrorMessage(apiError).message);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [courseId, reloadKey]);
+
+  if (isLoading) return <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>;
+  if (error) return <p className="text-[var(--bad)]">{error}</p>;
+
+  if (courses.length === 0) {
+    return (
+      <div className={cardClass}>
+        <p className="text-[var(--ink-muted)]">
+          الحصص اللايف متاحة للمشتركين في الكورسات. اشتركي في{' '}
+          <Link href="/courses" className="font-semibold text-[var(--heading)] underline">
+            كورس
+          </Link>{' '}
+          الأول.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <select value={courseId} onChange={(e) => setCourseId(e.target.value)} className={`${inputClass} w-full`}>
+        {courses.map((course) => (
+          <option key={course.id} value={course.id}>
+            {course.title}
+          </option>
+        ))}
+      </select>
+      {sessions.length === 0 ? (
+        <p className="text-[var(--ink-muted)]">مفيش حصص في الكورس ده دلوقتي.</p>
+      ) : (
+        sessions.map((session) => <SessionCard key={session.id} session={session} onChanged={refresh} />)
+      )}
+    </div>
+  );
+}
+
+export default function StudentLiveSessionsPage() {
+  return (
+    <div className="flex flex-1">
+      <StudentSidebar />
+      <div className="flex flex-1 flex-col overflow-x-auto">
+        <DashboardTopbar />
+        <RequireRole role="student">
+          <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-4 sm:p-8">
+            <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">الحصص اللايف</h1>
+            <StudentLiveSessionsContent />
+          </main>
+        </RequireRole>
+      </div>
+    </div>
+  );
+}

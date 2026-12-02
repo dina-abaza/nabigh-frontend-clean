@@ -9,6 +9,7 @@ import { LogoMark } from '@/components/Logo';
 const ITEMS = [
   { href: '/', label: 'الرئيسية' },
   { href: '/my-courses', label: 'كورساتي' },
+  { href: '/live-sessions', label: 'الحصص اللايف' },
   { href: '/payments', label: 'مدفوعاتي' },
   { href: '/profile', label: 'ملفي الشخصي' },
 ];

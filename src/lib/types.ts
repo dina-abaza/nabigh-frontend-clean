@@ -283,7 +283,10 @@ export type NotificationType =
   | 'payment.paid'
   | 'payment.failed'
   | 'payment.refunded'
-  | 'user.registered';
+  | 'user.registered'
+  | 'live_session.booked'
+  | 'live_session.cancelled'
+  | 'live_session.started';
 
 // مفاتيح data بتختلف حسب نوع الإشعار (التفاصيل في docs/NOTIFICATIONS.md في الباك اند)
 export interface NotificationData {
@@ -291,6 +294,7 @@ export interface NotificationData {
   applicationId?: string;
   paymentId?: string;
   userId?: string;
+  sessionId?: string;
   role?: 'student' | 'teacher' | 'admin';
   reviewNote?: string;
 }
@@ -312,4 +316,64 @@ export interface AppNotification {
 export interface NotificationsResult {
   notifications: AppNotification[];
   pagination: Pagination;
+}
+
+// ===== الحصص اللايف =====
+// حالة الحصة زي ما الباك اند بيحددها (live بتتحدث تلقائيًا من Zoom)
+export type LiveSessionStatus = 'scheduled' | 'live' | 'ended' | 'cancelled';
+
+// الحصة بشكلها العام (بدون رقم الاجتماع أو كلمة السر — دول مابيطلعوش إلا وقت الدخول)
+export interface LiveSession {
+  id: string;
+  courseId: string;
+  topic: string;
+  startsAt: string;
+  endsAt: string;
+  durationMinutes: number;
+  capacity: number;
+  bookedCount: number;
+  status: LiveSessionStatus;
+  joinWindowMinutes: number;
+  // بيرجع في قائمة الطالب بس
+  isBooked?: boolean;
+}
+
+// حجز الطالب مع بيانات الحصة الأساسية (sessionId بيرجع متعبّي populated)
+export interface LiveBooking {
+  _id: string;
+  status: 'booked' | 'cancelled';
+  sessionId: {
+    _id: string;
+    topic: string;
+    startsAt: string;
+    endsAt: string;
+    status: LiveSessionStatus;
+    courseId: string;
+  } | null;
+}
+
+// بيانات دخول Zoom اللي بيرجعها الباك اند وقت البدء (مدرس) أو الانضمام (طالب).
+// zak موجود عند المدرس بس (هو اللي بيخليه مضيف).
+export interface ZoomJoinCredentials {
+  signature: string;
+  meetingNumber: string;
+  password: string;
+  userName: string;
+  zak?: string;
+}
+
+// إعدادات مزود البث للأدمن (القيم السرية بترجع مقنّعة، مش حقيقية)
+export interface StreamingSettings {
+  configured: boolean;
+  provider: { id: string; name: string };
+  enabled: boolean;
+  maxConcurrent: number | null;
+  credentials: { key: string; configured: boolean; maskedValue?: string }[];
+  updatedAt?: string;
+}
+
+export interface StreamingProvider {
+  id: string;
+  name: string;
+  credentials: { key: string; label: string }[];
 }

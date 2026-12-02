@@ -52,6 +52,12 @@ export function notificationHref(notification: AppNotification, role: UserRole):
     case 'user.registered':
       return role === 'admin' ? '/admin/users' : FALLBACK;
 
+    // إشعارات الحصص اللايف: كلها للطالب الحاجز، وبتودّيه لصفحة حصصه
+    case 'live_session.booked':
+    case 'live_session.cancelled':
+    case 'live_session.started':
+      return role === 'student' ? '/live-sessions' : FALLBACK;
+
     default:
       return FALLBACK;
   }
