@@ -7,8 +7,64 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
+import { SESSION_STATUS_LABELS, formatSessionTime } from '@/lib/live-sessions';
 import { cardClass, inputClass, primaryButtonClass } from '@/lib/ui';
-import type { StreamingProvider, StreamingSettings } from '@/lib/types';
+import type { AdminLiveSession, HostMode, StreamingProvider, StreamingSettings } from '@/lib/types';
+
+// قائمة الحصص على المنصة كلها (من يحجز/يبث الآن) — قراءة فقط من الباك اند
+function AdminSessionsList() {
+  const [sessions, setSessions] = useState<AdminLiveSession[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    api
+      .get('/live-sessions/admin', { params: { limit: 20 } })
+      .then((response) => {
+        if (isMounted) setSessions(response.data.data.sessions);
+      })
+      .catch((apiError) => {
+        if (isMounted) setError(getApiErrorMessage(apiError).message);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  return (
+    <div className={cardClass}>
+      <h2 className="mb-2 font-heading font-bold text-[var(--heading)]">الحصص على المنصة</h2>
+      {isLoading ? (
+        <p className="text-sm text-[var(--ink-muted)]">...جارٍ التحميل</p>
+      ) : error ? (
+        <p className="text-sm text-[var(--bad)]">{error}</p>
+      ) : sessions.length === 0 ? (
+        <p className="text-sm text-[var(--ink-muted)]">مفيش حصص محجوزة.</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {sessions.map((session) => (
+            <div key={session.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <div className="min-w-0">
+                <p className="truncate font-semibold">{session.topic}</p>
+                <p className="text-xs text-[var(--ink-muted)]">
+                  {session.teacherName ?? 'مدرس'} · {formatSessionTime(session.startsAt)} · الحاجزين{' '}
+                  {session.bookedCount}/{session.capacity}
+                </p>
+              </div>
+              <span className="flex-none rounded-full border border-[var(--line)] px-3 py-1 text-xs">
+                {SESSION_STATUS_LABELS[session.status]}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function StreamingSettingsContent() {
   const [providers, setProviders] = useState<StreamingProvider[]>([]);
@@ -16,6 +72,9 @@ function StreamingSettingsContent() {
   const [credentials, setCredentials] = useState<Record<string, string>>({});
   const [enabled, setEnabled] = useState(true);
   const [maxConcurrent, setMaxConcurrent] = useState(1);
+  // وضع الاستضافة: حساب لكل مدرس (الافتراضي) أو مضيف مشترك للمالك
+  const [hostMode, setHostMode] = useState<HostMode>('per_teacher');
+  const [sharedHostEmail, setSharedHostEmail] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -40,6 +99,8 @@ function StreamingSettingsContent() {
           setCurrent(first);
           setEnabled(first.enabled);
           if (first.maxConcurrent) setMaxConcurrent(first.maxConcurrent);
+          setHostMode(first.hostMode ?? 'per_teacher');
+          if (first.sharedHostEmail) setSharedHostEmail(first.sharedHostEmail);
         }
       } catch (apiError) {
         if (isMounted) setError(getApiErrorMessage(apiError).message);
@@ -60,10 +121,13 @@ function StreamingSettingsContent() {
     setSaveError(null);
     setSuccess(null);
     try {
+      // الوضع المشترك = مضيف واحد: الباك اند يفرض رخصة واحدة ويتأكد من إيميل Zoom
       const response = await api.put(`/streaming-settings/${provider.id}`, {
         credentials,
         enabled,
-        maxConcurrent,
+        maxConcurrent: hostMode === 'shared' ? 1 : maxConcurrent,
+        hostMode,
+        ...(hostMode === 'shared' ? { sharedHostEmail } : {}),
       });
       setCurrent(response.data.data);
       // نمسح القيم السرية من الذاكرة بعد الحفظ
@@ -86,7 +150,10 @@ function StreamingSettingsContent() {
         <h2 className="mb-2 font-heading font-bold text-[var(--heading)]">الحالة الحالية</h2>
         {current?.configured ? (
           <p className="text-sm">
-            {provider.name} · {current.enabled ? 'مفعّل' : 'متوقف'} · أقصى حصص متزامنة: {current.maxConcurrent}
+            {provider.name} · {current.enabled ? 'مفعّل' : 'متوقف'} ·{' '}
+            {current.hostMode === 'shared'
+              ? `مضيف مشترك (${current.sharedHostEmail ?? 'غير محدد'})`
+              : `أقصى حصص متزامنة: ${current.maxConcurrent}`}
           </p>
         ) : (
           <p className="text-sm text-[var(--ink-muted)]">لسه مفيش إعدادات محفوظة.</p>
@@ -111,17 +178,58 @@ function StreamingSettingsContent() {
             />
           </div>
         ))}
+        <div className="flex flex-col gap-2">
+          <label className="text-sm text-[var(--ink-muted)]">وضع الاستضافة</label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="hostMode"
+              checked={hostMode === 'per_teacher'}
+              onChange={() => setHostMode('per_teacher')}
+            />
+            حساب Zoom لكل مدرس (يحتاج خطة Zoom مدفوعة)
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="hostMode"
+              checked={hostMode === 'shared'}
+              onChange={() => setHostMode('shared')}
+            />
+            مضيف مشترك: كل الحصص تحت مستخدم Zoom للمالك (بدون ترقية الخطة الحالية، حصة واحدة في نفس الوقت)
+          </label>
+        </div>
+        {hostMode === 'shared' && (
+          <div className="flex flex-col gap-1">
+            <label className="text-sm text-[var(--ink-muted)]">إيميل مستخدم Zoom الخاص بالمالك</label>
+            <input
+              type="email"
+              autoComplete="off"
+              value={sharedHostEmail}
+              onChange={(e) => setSharedHostEmail(e.target.value)}
+              required
+              className={inputClass}
+            />
+            <p className="text-xs text-[var(--ink-muted)]">
+              تنبيه: الخطة الحالية 40 دقيقة فقط لكل اجتماع، والنظام يمنع حصصًا أطول من ذلك.
+            </p>
+          </div>
+        )}
         <div className="flex flex-col gap-1">
           <label className="text-sm text-[var(--ink-muted)]">عدد رخص Zoom المشتراة (أقصى حصص متزامنة)</label>
           <input
             type="number"
             min={1}
             max={1000}
-            value={maxConcurrent}
+            value={hostMode === 'shared' ? 1 : maxConcurrent}
             onChange={(e) => setMaxConcurrent(Number(e.target.value))}
+            disabled={hostMode === 'shared'}
             required
             className={`w-32 ${inputClass}`}
           />
+          {hostMode === 'shared' && (
+            <p className="text-xs text-[var(--ink-muted)]">حصة واحدة فقط في نفس الوقت في الوضع المشترك.</p>
+          )}
         </div>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
@@ -135,6 +243,8 @@ function StreamingSettingsContent() {
           </button>
         </div>
       </form>
+
+      <AdminSessionsList />
     </div>
   );
 }

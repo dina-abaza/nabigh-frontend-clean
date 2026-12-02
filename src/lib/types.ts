@@ -362,14 +362,45 @@ export interface ZoomJoinCredentials {
   zak?: string;
 }
 
+// وضع الاستضافة: حساب Zoom لكل مدرس (يحتاج ترقية الخطة) أو مضيف مشترك للمالك (الخطة الحالية)
+export type HostMode = 'per_teacher' | 'shared';
+
 // إعدادات مزود البث للأدمن (القيم السرية بترجع مقنّعة، مش حقيقية)
 export interface StreamingSettings {
   configured: boolean;
   provider: { id: string; name: string };
   enabled: boolean;
   maxConcurrent: number | null;
+  hostMode: HostMode;
+  sharedHostEmail: string | null;
   credentials: { key: string; configured: boolean; maskedValue?: string }[];
   updatedAt?: string;
+}
+
+// خلية واحدة في تقويم المواعيد: free=false يعني محجوز/مقفول
+export interface AvailabilitySlot {
+  start: string; // ISO UTC
+  free: boolean;
+}
+
+// يوم في تقويم المواعيد (بتوقيت القاهرة من الباك اند)
+export interface AvailabilityDay {
+  date: string; // YYYY-MM-DD
+  slots: AvailabilitySlot[];
+}
+
+// رد endpoint التقويم
+export interface AvailabilityResponse {
+  durationMinutes: number;
+  maxConcurrent: number;
+  // أقصى مدة مسموحة في الوضع الحالي — يقيد بها الفورم حقل المدة
+  maxDurationMinutes: number;
+  days: AvailabilityDay[];
+}
+
+// الحصة في قائمة الأدمن (مع اسم المدرس)
+export interface AdminLiveSession extends LiveSession {
+  teacherName: string | null;
 }
 
 export interface StreamingProvider {

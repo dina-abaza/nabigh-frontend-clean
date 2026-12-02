@@ -29,6 +29,13 @@ export function localInputToIso(value: string): string {
   return new Date(value).toISOString();
 }
 
+// ISO UTC من الباك اند → قيمة حقل datetime-local بتوقيت الجهاز (لتعبئة الموعد من التقويم)
+export function isoToLocalInput(isoDate: string): string {
+  const date = new Date(isoDate);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 // أقرب وقت مقترح للحصة: بعد ساعة من دلوقتي مقرّب لأقرب ربع ساعة، بصيغة datetime-local
 export function defaultStartInput(): string {
   const slot = 15 * 60 * 1000;

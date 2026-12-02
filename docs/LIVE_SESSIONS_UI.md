@@ -9,7 +9,7 @@
 | `/teacher/live-sessions/[id]/room` | مدرس | تبدأ الحصة (`POST /live-sessions/:id/start`) وتدخله كمضيف |
 | `/live-sessions` | طالب | اختيار كورس مشترك فيه، حجز/إلغاء حجز، زر دخول في الميعاد |
 | `/live-sessions/[id]/room` | طالب | انضمام (`POST /live-sessions/:id/join`) كمشارك، يستنى في غرفة الانتظار |
-| `/admin/streaming-settings` | أدمن | بيانات Zoom، التفعيل، عدد الرخص (أقصى حصص متزامنة) |
+| `/admin/streaming-settings` | أدمن | بيانات Zoom، التفعيل، وضع الاستضافة، عدد الرخص، قائمة كل الحصص |
 
 القوائم الجانبية (مدرس/طالب/أدمن) اتضاف فيها رابط، والإشعارات `live_session.booked|cancelled|started` بتودّي الطالب لـ `/live-sessions`.
 
@@ -18,6 +18,13 @@
 - `src/lib/zoom-meeting.ts`: تحميل Zoom Meeting SDK (Client View) من CDN بإصدار مثبّت (`6.10.5`) ثم `init` + `join`. مفيش `sdkKey` في `join()` لأن التوقيع فيه الـ appKey.
 - `src/components/ZoomRoom.tsx`: بيطلب بيانات الدخول من الباك اند ويشغّل الغرفة ويعرض الأخطاء.
 - `src/lib/types.ts`: أنواع الحصة والحجز وإعدادات البث.
+
+## وضع الاستضافة وتقويم الحجز (خطوة 7)
+- الأدمن يختار من `/admin/streaming-settings`: حساب Zoom لكل مدرس (افتراضي، يحتاج ترقية الخطة) أو مضيف مشترك للمالك (الخطة الحالية، حصة واحدة متزامنة). في الوضع المشترك تظهر خانة إيميل Zoom للمالك ويتعطل حقل عدد الرخص (يبعت 1)، وتحذير حد الـ 40 دقيقة للخطة الحالية.
+- أقصى مدة للحصة في الوضع المشترك 40 دقيقة: الباك اند يرفض الأطول برسالة "الخطة الحالية 40 دقيقة فقط"، والفورم يقيّد حقل المدة بقيمة `maxDurationMinutes` من رد التقويم ويظهر نفس الرسالة.
+- نفس الصفحة فيها "الحصص على المنصة": قائمة من `GET /live-sessions/admin` بالموضوع والمدرس والموعد والحالة والحاجزين.
+- فورم جدولة الحصة عند المدرس فيه تقويم أسبوع من `GET /live-sessions/availability` (مكون `AvailabilityCalendar`): الفاضي قابل للاختيار والمحجوز مشطوب، والاختيار يعبّي حقل الموعد. يتحدث عند تغيير المدة وبعد كل إنشاء ناجح أو فاشل (409 = "الميعاد ده محجوز").
+- `src/lib/types.ts`: `HostMode` و`AvailabilityDay/Slot/Response` و`AdminLiveSession`. و`src/lib/live-sessions.ts`: `isoToLocalInput` لتحويل خلية التقويم لقيمة الحقل.
 
 ## قرارات
 - الـ SDK من CDN مش npm: حزمة `@zoom/meetingsdk` محتاجة React 18 والموقع على 19. لترقية الإصدار غيّري `ZOOM_SDK_VERSION`.

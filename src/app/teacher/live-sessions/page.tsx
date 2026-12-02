@@ -12,10 +12,124 @@ import {
   canJoinNow,
   defaultStartInput,
   formatSessionTime,
+  isoToLocalInput,
   localInputToIso,
 } from '@/lib/live-sessions';
 import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
-import type { Course, LiveSession } from '@/lib/types';
+import type { AvailabilityDay, Course, LiveSession } from '@/lib/types';
+
+// ===== تقويم المواعيد الفاضية =====
+// شبكة أسبوع كامل من الباك اند: الفاضي قابل للاختيار والمحجوز يظهر مقفولًا.
+// اختيار خلية يعبّي حقل الموعد؛ الحسم النهائي للتعارض دائمًا في الباك اند.
+function AvailabilityCalendar({
+  durationMinutes,
+  startsAt,
+  onPick,
+  reloadKey,
+  onMaxDuration,
+}: {
+  durationMinutes: number;
+  startsAt: string;
+  onPick: (isoDate: string) => void;
+  reloadKey: number;
+  onMaxDuration?: (maxMinutes: number) => void;
+}) {
+  const [days, setDays] = useState<AvailabilityDay[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // يُعاد الجلب عند تغيير المدة (النوافذ تختلف بها) أو بعد كل محاولة إنشاء
+  useEffect(() => {
+    let isMounted = true;
+    setIsLoading(true);
+    const from = new Date();
+    const to = new Date(from.getTime() + 7 * 24 * 60 * 60 * 1000);
+    api
+      .get('/live-sessions/availability', {
+        params: { from: from.toISOString(), to: to.toISOString(), durationMinutes },
+      })
+      .then((response) => {
+        if (isMounted) {
+          setDays(response.data.data.days);
+          setError(null);
+          // نبلغ الفورم بأقصى مدة مسموحة في الوضع الحالي ليقيّد حقل المدة
+          onMaxDuration?.(response.data.data.maxDurationMinutes);
+        }
+      })
+      .catch((apiError) => {
+        if (isMounted) setError(getApiErrorMessage(apiError).message);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [durationMinutes, reloadKey]);
+
+  const selectedIso = startsAt ? localInputToIso(startsAt) : null;
+  const timeFormatter = new Intl.DateTimeFormat('ar-EG', { hour: 'numeric', minute: '2-digit' });
+  const dayFormatter = new Intl.DateTimeFormat('ar-EG', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+  });
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-xs text-[var(--ink-muted)]">
+        اختاري من المواعيد الفاضية — المشطوب محجوز:
+      </p>
+      {isLoading ? (
+        <p className="text-sm text-[var(--ink-muted)]">...جارٍ تحميل التقويم</p>
+      ) : error ? (
+        <p className="text-sm text-[var(--bad)]">{error}</p>
+      ) : (
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {days.map((day) => (
+            <div key={day.date} className="flex w-28 flex-none flex-col gap-1">
+              <p className="text-center text-xs font-semibold text-[var(--ink-muted)]">
+                {dayFormatter.format(new Date(`${day.date}T12:00:00`))}
+              </p>
+              <div className="flex max-h-56 flex-col gap-1 overflow-y-auto">
+                {day.slots
+                  .filter((slot) => {
+                    // عرض ساعات اليوم المعتادة فقط حتى لا تطول القائمة
+                    const hour = new Date(slot.start).getHours();
+                    return hour >= 7 && hour <= 23;
+                  })
+                  .map((slot) => {
+                    const isSelected = slot.start === selectedIso;
+                    return slot.free ? (
+                      <button
+                        key={slot.start}
+                        type="button"
+                        onClick={() => onPick(slot.start)}
+                        className={`rounded-md border px-2 py-1 text-xs ${
+                          isSelected
+                            ? 'border-[var(--gold-500)] bg-[var(--gold-500)] font-bold text-[var(--on-gold)]'
+                            : 'border-[var(--line)] text-[var(--ink)]'
+                        }`}
+                      >
+                        {timeFormatter.format(new Date(slot.start))}
+                      </button>
+                    ) : (
+                      <span
+                        key={slot.start}
+                        className="rounded-md border border-[var(--line)] px-2 py-1 text-center text-xs text-[var(--ink-muted)] line-through opacity-50"
+                      >
+                        {timeFormatter.format(new Date(slot.start))}
+                      </span>
+                    );
+                  })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 // ===== نموذج جدولة حصة =====
 function CreateSessionForm({ onCreated }: { onCreated: () => void }) {
@@ -28,6 +142,10 @@ function CreateSessionForm({ onCreated }: { onCreated: () => void }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // مفتاح يعيد تحميل التقويم بعد كل إنشاء ناجح أو فاشل (المواعيد تتغير)
+  const [calendarKey, setCalendarKey] = useState(0);
+  // أقصى مدة مسموحة (من رد التقويم) — 40 دقيقة في وضع المضيف المشترك
+  const [maxDuration, setMaxDuration] = useState(480);
 
   // الحصص بتتعمل على الكورسات المنشورة بس
   useEffect(() => {
@@ -62,10 +180,12 @@ function CreateSessionForm({ onCreated }: { onCreated: () => void }) {
       setNotice(
         'تم إنشاء الحصة. لو دي أول حصة ليكِ، هيوصلك إيميل من Zoom لتأكيد حسابك مرة واحدة، لازم تأكدي منه قبل بدء الحصة.'
       );
+      setCalendarKey((key) => key + 1);
       onCreated();
     } catch (apiError) {
-      // 409 = الوقت ممتلئ (وصلنا لعدد الرخص) أو عندك حصة متداخلة → المدرس يغيّر الموعد
+      // 409 = الميعاد محجوز (أو عندك حصة متداخلة) → نحدّث التقويم ويغيّر الموعد
       setError(getApiErrorMessage(apiError).message);
+      setCalendarKey((key) => key + 1);
     } finally {
       setIsSubmitting(false);
     }
@@ -107,13 +227,18 @@ function CreateSessionForm({ onCreated }: { onCreated: () => void }) {
           <input
             type="number"
             min={15}
-            max={480}
+            max={maxDuration}
             step={15}
             value={durationMinutes}
             onChange={(e) => setDurationMinutes(Number(e.target.value))}
             required
             className={`w-28 ${inputClass}`}
           />
+          {maxDuration < 480 && (
+            <p className="text-xs text-[var(--ink-muted)]">
+              الخطة الحالية {maxDuration} دقيقة فقط
+            </p>
+          )}
         </div>
         <div className="flex flex-col gap-1">
           <label className="text-xs text-[var(--ink-muted)]">عدد الطلاب</label>
@@ -128,6 +253,16 @@ function CreateSessionForm({ onCreated }: { onCreated: () => void }) {
           />
         </div>
       </div>
+      <AvailabilityCalendar
+        durationMinutes={durationMinutes}
+        startsAt={startsAt}
+        onPick={(isoDate) => setStartsAt(isoToLocalInput(isoDate))}
+        reloadKey={calendarKey}
+        onMaxDuration={(maxMinutes) => {
+          setMaxDuration(maxMinutes);
+          setDurationMinutes((current) => Math.min(current, maxMinutes));
+        }}
+      />
       <div>
         <button type="submit" disabled={isSubmitting || !courseId} className={primaryButtonClass}>
           {isSubmitting ? '...جارٍ الإنشاء' : 'إنشاء الحصة'}
