@@ -1,14 +1,14 @@
 'use client';
 
 // إعداد مزود البث اللايف (Zoom) للأدمن: بيانات الاعتماد + تفعيل + عدد الرخص.
-// القيم السرية بترجع من الباك اند مقنّعة (********)، فمابنعرضش قيمة حقيقية أبدًا،
-// ولازم الأدمن يدخل كل الحقول من جديد عند أي حفظ (الباك اند بيطلبها كلها).
+// الأسرار لا تصل المتصفح أبدًا — الباك اند يرجع أعلام «محفوظ» فقط،
+// والحقل الفاضي عند الحفظ يعني «أبقِ القيمة المحفوظة» (الدمج في الباك اند).
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
 import { SESSION_STATUS_LABELS, formatSessionTime } from '@/lib/live-sessions';
-import { cardClass, inputClass, primaryButtonClass } from '@/lib/ui';
+import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import type { AdminLiveSession, HostMode, StreamingProvider, StreamingSettings } from '@/lib/types';
 
 // قائمة الحصص على المنصة كلها (من يحجز/يبث الآن) — قراءة فقط من الباك اند
@@ -80,6 +80,8 @@ function StreamingSettingsContent() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  // الفورم يظهر فقط في أول إعداد أو بعد ضغط «تعديل» — الأسرار لا تصل المتصفح أبدًا
+  const [isEditing, setIsEditing] = useState(false);
 
   // حاليًا Zoom هو المزود الوحيد؛ لو اتضاف مزود تاني نبدّل لاختيار من قائمة
   const provider = providers[0];
@@ -130,9 +132,30 @@ function StreamingSettingsContent() {
         ...(hostMode === 'shared' ? { sharedHostEmail } : {}),
       });
       setCurrent(response.data.data);
-      // نمسح القيم السرية من الذاكرة بعد الحفظ
+      // نمسح القيم السرية من الذاكرة بعد الحفظ ونخفي الفورم
       setCredentials({});
+      setIsEditing(false);
       setSuccess('تم حفظ إعدادات البث');
+    } catch (apiError) {
+      setSaveError(getApiErrorMessage(apiError).message);
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  // حذف الإعداد بالكامل (يمسح الأسرار المحفوظة من الخادم) — بتأكيد لأنه لا رجوع فيه
+  async function handleDelete() {
+    if (!provider) return;
+    if (!window.confirm('حذف إعدادات البث الحالية نهائيًا؟ سيتم مسح بيانات الاعتماد المحفوظة.')) return;
+    setIsSaving(true);
+    setSaveError(null);
+    setSuccess(null);
+    try {
+      const response = await api.delete(`/streaming-settings/${provider.id}`);
+      setCurrent(response.data.data);
+      setCredentials({});
+      setIsEditing(false);
+      setSuccess('تم حذف إعدادات البث');
     } catch (apiError) {
       setSaveError(getApiErrorMessage(apiError).message);
     } finally {
@@ -149,17 +172,45 @@ function StreamingSettingsContent() {
       <div className={cardClass}>
         <h2 className="mb-2 font-heading font-bold text-[var(--heading)]">الحالة الحالية</h2>
         {current?.configured ? (
-          <p className="text-sm">
-            {provider.name} · {current.enabled ? 'مفعّل' : 'متوقف'} ·{' '}
-            {current.hostMode === 'shared'
-              ? `مضيف مشترك (${current.sharedHostEmail ?? 'غير محدد'})`
-              : `أقصى حصص متزامنة: ${current.maxConcurrent}`}
-          </p>
+          <div className="flex flex-col gap-1 text-sm">
+            <p>
+              {provider.name} · {current.enabled ? 'مفعّل' : 'متوقف'} ·{' '}
+              {current.hostMode === 'shared'
+                ? `مضيف مشترك (${current.sharedHostEmail ?? 'غير محدد'})`
+                : `أقصى حصص متزامنة: ${current.maxConcurrent}`}
+            </p>
+            <p className="font-semibold text-[var(--ok)]">محفوظ ✓</p>
+            <div className="mt-2 flex gap-2">
+              <button
+                onClick={() => {
+                  setCredentials({});
+                  setSuccess(null);
+                  setIsEditing(true);
+                }}
+                disabled={isSaving}
+                className={`${ghostButtonClass} !px-4 !py-1 w-fit text-sm`}
+              >
+                تعديل
+              </button>
+              <button
+                onClick={handleDelete}
+                disabled={isSaving}
+                className={`${ghostButtonClass} !px-4 !py-1 w-fit text-sm`}
+              >
+                حذف
+              </button>
+            </div>
+          </div>
         ) : (
           <p className="text-sm text-[var(--ink-muted)]">لسه مفيش إعدادات محفوظة.</p>
         )}
+        {success && !isEditing && (
+          <p className="mt-2 text-sm font-semibold text-[var(--ok)]">{success}</p>
+        )}
+        {saveError && !isEditing && <p className="mt-2 text-sm text-[var(--bad)]">{saveError}</p>}
       </div>
 
+      {(!current?.configured || isEditing) && (
       <form onSubmit={handleSave} className={`${cardClass} flex flex-col gap-4`}>
         <h2 className="font-heading font-bold text-[var(--heading)]">{provider.name}</h2>
         {provider.credentials.map((field) => (
@@ -173,7 +224,12 @@ function StreamingSettingsContent() {
               autoComplete="off"
               value={credentials[field.key] ?? ''}
               onChange={(e) => setCredentials((previous) => ({ ...previous, [field.key]: e.target.value }))}
-              required
+              placeholder={
+                current?.credentials.some((c) => c.key === field.key && c.configured)
+                  ? 'اتركه فاضيًا للإبقاء على القيمة الحالية'
+                  : ''
+              }
+              required={!current?.credentials.some((c) => c.key === field.key && c.configured)}
               className={inputClass}
             />
           </div>
@@ -237,12 +293,26 @@ function StreamingSettingsContent() {
         </label>
         {saveError && <p className="text-sm text-[var(--bad)]">{saveError}</p>}
         {success && <p className="text-sm text-[var(--ok)]">{success}</p>}
-        <div>
+        <div className="flex gap-2">
           <button type="submit" disabled={isSaving} className={primaryButtonClass}>
             {isSaving ? '...جارٍ الحفظ' : 'حفظ'}
           </button>
+          {isEditing && (
+            <button
+              type="button"
+              onClick={() => {
+                setCredentials({});
+                setSaveError(null);
+                setIsEditing(false);
+              }}
+              className={ghostButtonClass}
+            >
+              إلغاء
+            </button>
+          )}
         </div>
       </form>
+      )}
 
       <AdminSessionsList />
     </div>

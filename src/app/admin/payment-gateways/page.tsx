@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
-import { cardClass, inputClass, primaryButtonClass } from '@/lib/ui';
+import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import type { FeeRule, PaymentGatewayConfig, PaymentProviderDef } from '@/lib/types';
 
 function feeRuleKey(method: string, currency: string) {
@@ -35,6 +35,8 @@ function GatewayCard({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  // الفورم يظهر فقط في أول إعداد أو بعد ضغط «تعديل» — الأسرار لا تصل المتصفح أبدًا
+  const [isEditing, setIsEditing] = useState(false);
 
   const activeCombinations = useMemo(
     () => methods.flatMap((method) => currencies.map((currency) => ({ method, currency }))),
@@ -72,12 +74,70 @@ function GatewayCard({
       });
       setSuccessMessage(response.data.data.enabled ? 'تم الحفظ والتفعيل' : 'تم الحفظ (غير مفعّلة)');
       onSaved(response.data.data);
+      // نمسح الأسرار المكتوبة من الذاكرة فور الحفظ ونخفي الفورم
       setCredentials({});
+      setIsEditing(false);
     } catch (apiError) {
       setError(getApiErrorMessage(apiError).message);
     } finally {
       setIsSaving(false);
     }
+  }
+
+  // حذف إعدادات البوابة بالكامل — الخادم يرفض لو هي مفعّلة أو عليها مدفوعات سابقة
+  async function handleDelete() {
+    if (!window.confirm(`حذف إعدادات ${definition.name} نهائيًا؟ سيتم مسح بيانات الاعتماد المحفوظة.`)) return;
+    setIsSaving(true);
+    setError(null);
+    setSuccessMessage(null);
+    try {
+      const response = await api.delete(`/payments/manage/gateways/${definition.id}`);
+      onSaved(response.data.data);
+      setCredentials({});
+      setIsEditing(false);
+      setSuccessMessage('تم حذف إعدادات البوابة');
+    } catch (apiError) {
+      setError(getApiErrorMessage(apiError).message);
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  // البوابة المُعدّة تُعرض كملخص «محفوظ ✓» مع تعديل/حذف بدل فورم مفتوح دائمًا
+  const isConfigured = config.configuredCredentials.length > 0;
+  if (isConfigured && !isEditing) {
+    return (
+      <div className={cardClass}>
+        <h2 className="mb-2 font-heading font-bold text-[var(--heading)]">{definition.name}</h2>
+        <p className="text-sm">
+          {config.enabled ? 'مفعّلة' : 'غير مفعّلة'} · وسائل: {config.methods.join('، ') || '—'} · عملات:{' '}
+          {config.currencies.join('، ') || '—'}
+        </p>
+        <p className="mt-1 text-sm font-semibold text-[var(--ok)]">محفوظ ✓</p>
+        {successMessage && <p className="mt-1 text-sm font-semibold text-[var(--ok)]">{successMessage}</p>}
+        {error && <p className="mt-1 text-sm text-[var(--bad)]">{error}</p>}
+        <div className="mt-3 flex gap-2">
+          <button
+            onClick={() => {
+              setCredentials({});
+              setSuccessMessage(null);
+              setIsEditing(true);
+            }}
+            disabled={isSaving}
+            className={`${ghostButtonClass} !px-4 !py-1 w-fit text-sm`}
+          >
+            تعديل
+          </button>
+          <button
+            onClick={handleDelete}
+            disabled={isSaving}
+            className={`${ghostButtonClass} !px-4 !py-1 w-fit text-sm`}
+          >
+            حذف
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -217,9 +277,24 @@ function GatewayCard({
       {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
       {successMessage && <p className="text-sm font-semibold text-[var(--ok)]">{successMessage}</p>}
 
-      <button type="submit" disabled={isSaving} className={`${primaryButtonClass} w-fit`}>
-        {isSaving ? '...جارٍ الحفظ' : 'حفظ'}
-      </button>
+      <div className="flex gap-2">
+        <button type="submit" disabled={isSaving} className={`${primaryButtonClass} w-fit`}>
+          {isSaving ? '...جارٍ الحفظ' : 'حفظ'}
+        </button>
+        {isEditing && (
+          <button
+            type="button"
+            onClick={() => {
+              setCredentials({});
+              setError(null);
+              setIsEditing(false);
+            }}
+            className={`${ghostButtonClass} w-fit`}
+          >
+            إلغاء
+          </button>
+        )}
+      </div>
     </form>
   );
 }
