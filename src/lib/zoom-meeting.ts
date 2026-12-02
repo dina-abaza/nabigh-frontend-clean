@@ -62,6 +62,14 @@ function loadScript(src: string): Promise<void> {
   });
 }
 
+// اسم المشارك لازم يكون غير فارغ وبحد أقصى 128 حرف وإلا Zoom يرفض الدخول.
+// نفضّل اسم المستخدم المعروض، ونرجع للاحتياطي لو غائب، مع قص الزائد.
+export function resolveZoomUserName(displayName: string | null | undefined, fallback: string): string {
+  const trimmed = (displayName ?? '').trim();
+  const chosen = trimmed || fallback;
+  return chosen.length > 128 ? chosen.slice(0, 128) : chosen;
+}
+
 async function loadZoomMtg(): Promise<ZoomMtgApi> {
   for (const src of ZOOM_SCRIPTS) {
     await loadScript(src);
