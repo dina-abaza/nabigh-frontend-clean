@@ -10,6 +10,7 @@ import { RatingsSection } from '@/components/RatingsSection';
 import CourseRating from '@/components/CourseRating';
 import { cardClass, ghostButtonClass } from '@/lib/ui';
 import { EmptyState } from '@/components/EmptyState';
+import { SkeletonCardList } from '@/components/Skeleton';
 import type { Subscription, SubscriptionStatus } from '@/lib/types';
 
 const STATUS_LABELS: Record<SubscriptionStatus, string> = {
@@ -130,7 +131,8 @@ function MyCoursesContent() {
     };
   }, []);
 
-  if (isLoading) return <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>;
+  // skeleton يحاكي كروت الاشتراكات بدل نص التحميل العاري
+  if (isLoading) return <SkeletonCardList count={3} />;
   if (error) return <p className="text-[var(--bad)]">{error}</p>;
 
   if (subscriptions.length === 0) {

@@ -5,6 +5,7 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
 import { cardClass } from '@/lib/ui';
 import { EmptyState } from '@/components/EmptyState';
+import { SkeletonCardList } from '@/components/Skeleton';
 import type { Settlement } from '@/lib/types';
 
 function minorToMajor(amountMinor: number, currency: string) {
@@ -34,7 +35,8 @@ function TeacherSettlementsContent() {
     };
   }, []);
 
-  if (isLoading) return <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>;
+  // skeleton يحاكي كروت المستحقات بدل نص التحميل العاري
+  if (isLoading) return <SkeletonCardList count={3} lines={1} />;
   if (error) return <p className="text-[var(--bad)]">{error}</p>;
 
   if (settlements.length === 0) {

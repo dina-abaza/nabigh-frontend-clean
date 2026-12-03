@@ -25,12 +25,15 @@ export function RatingsSection({
   targetId,
   title,
   showForm = true,
+  bare = false,
 }: {
   targetType: 'course' | 'teacher';
   targetId: string;
   title: string;
   // false في صفحة الكورس العامة: عرض المتوسط والقائمة فقط — الكتابة للمشترك من «كورساتي»
   showForm?: boolean;
+  // true يعرض المحتوى بلا كارت خارجي — للدمج داخل حاوية موحدة (تبويبات صفحة الكورس)
+  bare?: boolean;
 }) {
   const { user } = useAuth();
   // نموذج الكتابة يظهر فقط للطالب وحيث يُسمح به (صفحة «كورساتي»)
@@ -114,16 +117,19 @@ export function RatingsSection({
   }
 
   return (
-    <section className={`${cardClass} flex flex-col gap-3`}>
-      <div className="flex items-center justify-between">
-        <h2 className="font-heading font-bold text-[var(--heading)]">{title}</h2>
-        {list && list.count > 0 && (
-          <span className="flex items-center gap-1 text-sm text-[var(--ink-muted)]">
-            <Stars value={list.average} />
-            {list.average} ({list.count})
-          </span>
-        )}
-      </div>
+    <section className={bare ? 'flex flex-col gap-3' : `${cardClass} flex flex-col gap-3`}>
+      {/* في الوضع bare يكفي تبويب الحاوية عن العنوان، ويظهر المتوسط فقط عند وجود تقييمات */}
+      {(!bare || (list && list.count > 0)) && (
+        <div className="flex items-center justify-between">
+          {!bare && <h2 className="font-heading font-bold text-[var(--heading)]">{title}</h2>}
+          {list && list.count > 0 && (
+            <span className="flex items-center gap-1 text-sm text-[var(--ink-muted)]">
+              <Stars value={list.average} />
+              {list.average} ({list.count})
+            </span>
+          )}
+        </div>
+      )}
 
       {canWrite && (
         <form onSubmit={handleSubmit} className="flex flex-col gap-2 border-b border-[var(--line)] pb-3">

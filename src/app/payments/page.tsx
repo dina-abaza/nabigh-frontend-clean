@@ -8,6 +8,7 @@ import { StudentSidebar } from '@/components/StudentSidebar';
 import { DashboardTopbar } from '@/components/DashboardTopbar';
 import { cardClass, ghostButtonClass } from '@/lib/ui';
 import { EmptyState } from '@/components/EmptyState';
+import { SkeletonCardList } from '@/components/Skeleton';
 import type { Payment, PaymentStatus } from '@/lib/types';
 
 const STATUS_LABELS: Record<PaymentStatus, string> = {
@@ -89,7 +90,8 @@ function PaymentsContent() {
     }
   }, []);
 
-  if (isLoading) return <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>;
+  // skeleton يحاكي كروت المدفوعات بدل نص التحميل العاري
+  if (isLoading) return <SkeletonCardList count={3} lines={1} />;
   if (error) return <p className="text-[var(--bad)]">{error}</p>;
 
   const highlighted = payments.find((payment) => payment._id === highlightedId);

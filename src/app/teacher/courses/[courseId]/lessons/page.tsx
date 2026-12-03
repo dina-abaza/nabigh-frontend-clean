@@ -8,6 +8,7 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
 import { LessonPlayer } from '@/components/LessonPlayer';
 import { EmptyState } from '@/components/EmptyState';
+import { SkeletonCardList } from '@/components/Skeleton';
 import { ImageField } from '@/components/ImageField';
 import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import type { Lesson, LessonPlayback } from '@/lib/types';
@@ -636,7 +637,8 @@ function LessonsContent({ courseId }: { courseId: string }) {
       {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
 
       {isLoading ? (
-        <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>
+        // skeleton يحاكي كروت الدروس بدل نص التحميل العاري
+        <SkeletonCardList count={2} />
       ) : lessons.length === 0 ? (
         <EmptyState
           icon="🎬"

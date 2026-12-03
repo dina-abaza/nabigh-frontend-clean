@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { ghostButtonClass } from '@/lib/ui';
 import CourseCard from '@/components/CourseCard';
+import { Skeleton } from '@/components/Skeleton';
 import type { Course, Pagination } from '@/lib/types';
 
 export default function CoursesPage() {
@@ -44,7 +45,12 @@ export default function CoursesPage() {
       {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
 
       {isLoading ? (
-        <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>
+        // شبكة skeleton بنفس أعمدة الشبكة الحقيقية
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <Skeleton key={index} className="h-56 w-full rounded-2xl" />
+          ))}
+        </div>
       ) : courses.length === 0 ? (
         <p className="text-center text-[var(--ink-muted)]">لا توجد كورسات منشورة حاليًا</p>
       ) : (

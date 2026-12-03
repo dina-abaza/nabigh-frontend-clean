@@ -7,8 +7,9 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { cardClass, primaryButtonClass } from '@/lib/ui';
 import { RatingsSection } from '@/components/RatingsSection';
+import { Skeleton } from '@/components/Skeleton';
 import { piastresToEgp } from '@/lib/money';
-import type { Course } from '@/lib/types';
+import type { Course, TeacherRef } from '@/lib/types';
 import { Avatar } from '@/components/Avatar';
 
 function teacherName(course: Course): string {
@@ -20,10 +21,52 @@ function teacherAvatar(course: Course): string | null {
   return typeof course.teacherId === 'string' ? null : (course.teacherId.user.avatarUrl ?? null);
 }
 
+/**
+ * تقييمات صفحة الكورس في سكشن واحد بتبويبين (الكورس / المدرس)
+ * بدل كارتين مكدسين متشابهين — التبويب الفاضي لا يحتل مساحة الصفحة.
+ */
+function CourseRatings({ course }: { course: Course }) {
+  const [tab, setTab] = useState<'course' | 'teacher'>('course');
+  const teacher = typeof course.teacherId === 'string' ? null : (course.teacherId as TeacherRef);
+
+  const tabClass = (active: boolean) =>
+    `rounded-full px-4 py-1.5 text-sm font-semibold ${
+      active ? 'bg-[var(--chip-active)] text-white' : 'text-[var(--ink-muted)]'
+    }`;
+
+  return (
+    <div className={`${cardClass} flex flex-col gap-3`}>
+      <div className="flex gap-2 border-b border-[var(--line)] pb-3">
+        <button onClick={() => setTab('course')} className={tabClass(tab === 'course')}>
+          تقييمات الكورس
+        </button>
+        {teacher && (
+          <button onClick={() => setTab('teacher')} className={tabClass(tab === 'teacher')}>
+            تقييمات المدرس
+          </button>
+        )}
+      </div>
+      {tab === 'course' || !teacher ? (
+        <RatingsSection bare targetType="course" targetId={course._id} title="تقييمات الكورس" showForm={false} />
+      ) : (
+        <RatingsSection
+          bare
+          targetType="teacher"
+          targetId={teacher._id}
+          title={`تقييمات المدرس (${teacherName(course)})`}
+          showForm={false}
+        />
+      )}
+    </div>
+  );
+}
+
 export default function CourseDetailPage() {
   const params = useParams<{ courseId: string }>();
   const { user, isLoading: isAuthLoading } = useAuth();
   const [course, setCourse] = useState<Course | null>(null);
+  // أسماء شارات المنهج (الدولة/المنهج/الصف/المادة) من الكتالوج العام بالمعرفات
+  const [chips, setChips] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -45,10 +88,40 @@ export default function CourseDetailPage() {
     };
   }, [params.courseId]);
 
+  // جلب أسماء الكتالوج بعد تحميل الكورس — أي عنصر يفشل يُحذف من الشارات بصمت
+  useEffect(() => {
+    if (!course) return;
+    let isMounted = true;
+    const resources: Array<[string, string]> = [
+      ['countries', course.countryId],
+      ['curriculums', course.curriculumId],
+      ['grades', course.gradeId],
+      ['subjects', course.subjectId],
+    ];
+    Promise.all(
+      resources.map(([resource, id]) =>
+        api
+          .get(`/catalog/${resource}/${id}`)
+          .then((response) => response.data.data?.name?.ar as string | undefined)
+          .catch(() => undefined)
+      )
+    ).then((names) => {
+      if (isMounted) setChips(names.filter((name): name is string => Boolean(name)));
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [course]);
+
   if (isLoading) {
+    // skeleton يحاكي شكل الصفحة بدل نص «جارٍ التحميل» العاري
     return (
-      <main className="flex flex-1 items-center justify-center p-4 sm:p-8">
-        <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-4 sm:p-8">
+        <Skeleton className="h-48 w-full rounded-2xl" />
+        <Skeleton className="h-7 w-3/5" />
+        <Skeleton className="h-4 w-2/5" />
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-24 w-full rounded-xl" />
       </main>
     );
   }
@@ -86,12 +159,30 @@ export default function CourseDetailPage() {
             <span className="text-[var(--ink-muted)]"> ({course.ratingsCount} تقييم)</span>
           </p>
         )}
+        {/* شارات المنهج: الدولة/المنهج/الصف/المادة — تظهر فقط بما نجح جلبه */}
+        {chips.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {chips.map((chip) => (
+              <span
+                key={chip}
+                className="rounded-full border border-[var(--line)] px-3 py-1 text-xs text-[var(--ink-muted)]"
+              >
+                {chip}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       <p className="whitespace-pre-line text-[var(--ink)]">{course.description}</p>
 
-      <div className={cardClass}>
-        <p className="mb-3 font-heading text-xl font-extrabold">{piastresToEgp(course.price)} ج.م</p>
+      {/* كارت الاشتراك: عنوان واضح + السعر بخط أكبر + زر واحد بامتداد الكارت */}
+      <div className={`${cardClass} flex flex-col gap-3`}>
+        <h2 className="font-heading font-bold text-[var(--heading)]">اشترك في الكورس</h2>
+        <p className="flex items-baseline gap-2">
+          <span className="text-sm text-[var(--ink-muted)]">سعر الكورس الكامل</span>
+          <span className="font-heading text-xl font-extrabold">{piastresToEgp(course.price)} ج.م</span>
+        </p>
         {isAuthLoading ? null : !user ? (
           <Link href="/login" className={`${primaryButtonClass} block w-full text-center`}>
             سجلي الدخول للاشتراك
@@ -107,17 +198,8 @@ export default function CourseDetailPage() {
         )}
       </div>
 
-      {/* تقييم الكورس — الكتابة للمشترك النشط فقط والباك يفرضها بـ403 */}
-      <RatingsSection targetType="course" targetId={course._id} title="تقييمات الكورس" showForm={false} />
-      {/* تقييم المدرس — يظهر لما يكون المدرس معبّأ populated في رد الكورس */}
-      {typeof course.teacherId !== 'string' && (
-        <RatingsSection
-          targetType="teacher"
-          targetId={course.teacherId._id}
-          title={`تقييمات المدرس (${teacherName(course)})`}
-          showForm={false}
-        />
-      )}
+      {/* تقييم الكورس والمدرس في سكشن واحد بتبويبين — الكتابة للمشترك من «كورساتي» والباك يفرضها بـ403 */}
+      <CourseRatings course={course} />
     </main>
   );
 }
