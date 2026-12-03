@@ -43,7 +43,13 @@ function SessionCard({ session, onChanged }: { session: LiveSession; onChanged: 
   }
 
   const isOpen = session.status === 'scheduled' || session.status === 'live';
-  const canJoin = session.isBooked && canJoinNow(session, now);
+  const joinNow = canJoinNow(session, now);
+  // اكتمل العدد وأنا غير محجوز: لا حجز ولا دخول — رسالة فقط (والسيرفر يرد بـ409 واضح عند الدخول أيضاً).
+  const full = !session.isBooked && (session.bookedCount ?? 0) >= session.capacity;
+  // الدخول داخل النافذة: للمحجوز مباشرة، ولغير المحجوز ما دامت الحصة غير ممتلئة (السيرفر يحجزه تلقائياً بحارس ذري على السعة).
+  const canJoin = joinNow && (session.isBooked || !full);
+  // زر الحجز اليدوي قبل بدء نافذة الدخول فقط؛ بعد بدئها الدخول نفسه يحجز تلقائياً.
+  const showBookButton = !session.isBooked && !joinNow && !full;
 
   return (
     <div className={`${cardClass} flex flex-col gap-2`}>
@@ -60,19 +66,34 @@ function SessionCard({ session, onChanged }: { session: LiveSession; onChanged: 
         </span>
       </div>
       {isOpen && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {canJoin && (
             <Link href={`/live-sessions/${session.id}/room`} className={`${primaryButtonClass} !py-1.5 text-sm`}>
               ادخلي الحصة
             </Link>
           )}
-          <button
-            onClick={toggleBooking}
-            disabled={isBusy}
-            className={`${session.isBooked ? ghostButtonClass : primaryButtonClass} !py-1.5 text-sm`}
-          >
-            {session.isBooked ? 'إلغاء الحجز' : 'احجزي مقعدك'}
-          </button>
+          {/* إلغاء الحجز متاح للمحجوز في أي وقت قبل انتهاء الحصة */}
+          {session.isBooked && (
+            <button
+              onClick={toggleBooking}
+              disabled={isBusy}
+              className={`${ghostButtonClass} !py-1.5 text-sm`}
+            >
+              إلغاء الحجز
+            </button>
+          )}
+          {showBookButton && (
+            <button
+              onClick={toggleBooking}
+              disabled={isBusy}
+              className={`${primaryButtonClass} !py-1.5 text-sm`}
+            >
+              احجزي مقعدك
+            </button>
+          )}
+          {full && (
+            <span className="text-sm text-[var(--ink-muted)]">لا يوجد مكان — اكتمل العدد</span>
+          )}
         </div>
       )}
       {session.isBooked && !canJoin && isOpen && (
