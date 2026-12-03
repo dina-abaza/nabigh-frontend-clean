@@ -349,8 +349,6 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // لوحة رفع/استبدال الفيديو تُفتح من الزر الأساسي في صف الإجراءات
-  const [uploadOpen, setUploadOpen] = useState(false);
   const [isRefreshingStatus, setIsRefreshingStatus] = useState(false);
 
   // إشعار الطلاب بجاهزية الفيديو — الباك يرفض التكرار بـ 409 فنعلّمه كمُرسل
@@ -486,6 +484,11 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
           onChange={setImageUrl}
           lessonId={lesson._id}
         />
+        {/* استبدال الفيديو من وضع التعديل: نفس لوحة الرفع الموقّع (ملف أو رابط) */}
+        <div className="flex flex-col gap-1">
+          <p className="text-xs text-[var(--ink-muted)]">استبدال الفيديو (اختياري)</p>
+          <LessonVideoPanel lesson={lesson} open onUpdated={onChanged} />
+        </div>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
@@ -527,16 +530,9 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
             </div>
           </div>
 
-          {/* صف إجراءات واحد تحت خط فاصل: ذهبي أساسي للرفع/الاستبدال + شبح للباقي + حذف أحمر بحدود — يلف على الموبايل */}
+          {/* صف إجراءات واحد تحت خط فاصل: تعديل/معاينة/إشعار شبح بنفس المقاس + حذف أحمر بحدود — يلف على الموبايل.
+              رفع الفيديو في نموذج «إضافة درس» بالأعلى، واستبداله من وضع «تعديل» */}
           <div className="flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-3">
-            {videoStatus !== 'processing' && (
-              <button
-                onClick={() => setUploadOpen((current) => !current)}
-                className={`${primaryButtonClass} !px-4 !py-1.5 text-sm`}
-              >
-                {uploadOpen ? 'إغلاق الرفع' : lesson.video ? 'استبدال الفيديو' : 'رفع الفيديو'}
-              </button>
-            )}
             <button
               onClick={() => setIsEditing(true)}
               className={`${ghostButtonClass} !px-4 !py-1.5 text-sm`}
@@ -576,8 +572,6 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
       )}
 
       {error && <p className="mt-2 text-sm text-[var(--bad)]">{error}</p>}
-
-      <LessonVideoPanel lesson={lesson} open={uploadOpen} onUpdated={onChanged} />
 
       {/* مشغل المعاينة يظهر بعد فتحها فقط، والإغلاق يخفيه */}
       {previewOpen && playback && (
