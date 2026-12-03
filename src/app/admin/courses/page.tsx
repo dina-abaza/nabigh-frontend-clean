@@ -8,6 +8,7 @@ import { CatalogPicker, EMPTY_CATALOG_SELECTION, type CatalogSelection } from '@
 import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import { egpToPiastres, piastresToEgp, usdToUsdCents } from '@/lib/money';
 import type { Course, CourseStatus, Pagination, TeacherProfile } from '@/lib/types';
+import { SkeletonCardList } from '@/components/Skeleton';
 
 const STATUS_LABELS: Record<CourseStatus, string> = {
   draft: 'مسودة',
@@ -354,7 +355,8 @@ function AdminCoursesContent() {
       {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
 
       {isLoading ? (
-        <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>
+        // skeleton يحاكي المحتوى بدل نص التحميل العاري
+        <SkeletonCardList count={3} lines={1} />
       ) : courses.length === 0 ? (
         <p className="text-center text-[var(--ink-muted)]">لا توجد كورسات</p>
       ) : (

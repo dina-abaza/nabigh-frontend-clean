@@ -5,6 +5,7 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
 import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import type { Pagination, Payment, PaymentStatus } from '@/lib/types';
+import { SkeletonCardList } from '@/components/Skeleton';
 
 const STATUS_LABELS: Record<PaymentStatus, string> = {
   pending: 'قيد التحقق',
@@ -16,6 +17,34 @@ const STATUS_LABELS: Record<PaymentStatus, string> = {
 
 function amountDisplay(payment: Payment) {
   return `${(payment.amountMinor / 100).toFixed(2)} ${payment.currency}`;
+}
+
+// اسم الطالب وبريده إن وصلا populated من الباك اند
+function studentDisplay(payment: Payment): string | null {
+  if (payment.studentId && typeof payment.studentId === 'object') {
+    const combined = [payment.studentId.name, payment.studentId.email].filter(Boolean).join(' — ');
+    return combined || null;
+  }
+  return null;
+}
+
+// عنوان الكورس إن وصل populated من الباك اند
+function courseDisplay(payment: Payment): string | null {
+  return payment.courseId && typeof payment.courseId === 'object' ? payment.courseId.title ?? null : null;
+}
+
+// تاريخ الدفعة بصيغة عربية صريحة
+const paymentDateFormatter = new Intl.DateTimeFormat('ar-EG', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+function dateDisplay(payment: Payment): string | null {
+  if (!payment.createdAt) return null;
+  const date = new Date(payment.createdAt);
+  return Number.isNaN(date.getTime()) ? null : paymentDateFormatter.format(date);
 }
 
 function PaymentManageRow({ payment, onChanged }: { payment: Payment; onChanged: () => void }) {
@@ -59,6 +88,14 @@ function PaymentManageRow({ payment, onChanged }: { payment: Payment; onChanged:
           <p className="text-xs text-[var(--ink-muted)]">
             {payment.provider} · {payment.method}
           </p>
+          {/* بيانات الدفعة الناقصة: الطالب والكورس والتاريخ (تظهر المتوفر منها فقط) */}
+          {(studentDisplay(payment) || courseDisplay(payment) || dateDisplay(payment)) && (
+            <div className="mt-1 flex flex-col gap-0.5 text-xs text-[var(--ink-muted)]">
+              {studentDisplay(payment) && <p>الطالب: {studentDisplay(payment)}</p>}
+              {courseDisplay(payment) && <p>الكورس: {courseDisplay(payment)}</p>}
+              {dateDisplay(payment) && <p>التاريخ: {dateDisplay(payment)}</p>}
+            </div>
+          )}
         </div>
         <span className="rounded-full border border-[var(--line)] px-3 py-1 text-xs">
           {STATUS_LABELS[payment.status]}
@@ -160,7 +197,8 @@ function AdminPaymentsContent() {
       {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
 
       {isLoading ? (
-        <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>
+        // skeleton يحاكي المحتوى بدل نص التحميل العاري
+        <SkeletonCardList count={3} lines={1} />
       ) : payments.length === 0 ? (
         <p className="text-center text-[var(--ink-muted)]">لا توجد دفعات</p>
       ) : (

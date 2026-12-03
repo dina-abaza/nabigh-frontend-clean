@@ -10,6 +10,7 @@ import { RequireRole } from '@/components/RequireRole';
 import { SESSION_STATUS_LABELS, formatSessionTime } from '@/lib/live-sessions';
 import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import type { AdminLiveSession, HostMode, StreamingProvider, StreamingSettings } from '@/lib/types';
+import { Skeleton, SkeletonCardList } from '@/components/Skeleton';
 
 // قائمة الحصص على المنصة كلها (من يحجز/يبث الآن) — قراءة فقط من الباك اند
 function AdminSessionsList() {
@@ -39,7 +40,7 @@ function AdminSessionsList() {
     <div className={cardClass}>
       <h2 className="mb-2 font-heading font-bold text-[var(--heading)]">الحصص على المنصة</h2>
       {isLoading ? (
-        <p className="text-sm text-[var(--ink-muted)]">...جارٍ التحميل</p>
+        <Skeleton className="h-4 w-40" />
       ) : error ? (
         <p className="text-sm text-[var(--bad)]">{error}</p>
       ) : sessions.length === 0 ? (
@@ -163,7 +164,8 @@ function StreamingSettingsContent() {
     }
   }
 
-  if (isLoading) return <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>;
+  // skeleton يحاكي المحتوى بدل نص التحميل العاري
+  if (isLoading) return <SkeletonCardList count={3} />;
   if (error) return <p className="text-[var(--bad)]">{error}</p>;
   if (!provider) return <p className="text-[var(--ink-muted)]">مفيش مزودين متاحين.</p>;
 

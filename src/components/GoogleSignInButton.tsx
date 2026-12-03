@@ -51,7 +51,6 @@ export function GoogleSignInButton({
       size: 'large',
       shape: 'pill',
       text: 'continue_with',
-      locale: 'ar',
       width: 280,
     });
   }, [scriptLoaded, clientId, loginWithGoogle, onError, onSuccess]);
@@ -60,8 +59,9 @@ export function GoogleSignInButton({
 
   return (
     <>
+      {/* hl=ar يجعل زر جوجل يظهر بالعربية — الطريقة الموثقة الوحيدة للتعريب */}
       <Script
-        src="https://accounts.google.com/gsi/client"
+        src="https://accounts.google.com/gsi/client?hl=ar"
         strategy="afterInteractive"
         onReady={() => setScriptLoaded(true)}
       />

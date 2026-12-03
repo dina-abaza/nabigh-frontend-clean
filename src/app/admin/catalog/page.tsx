@@ -5,6 +5,7 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
 import { cardClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import type { CatalogItem } from '@/lib/types';
+import { SkeletonCardList } from '@/components/Skeleton';
 
 interface LevelConfig {
   key: string;
@@ -113,7 +114,8 @@ function CatalogLevelSection({
       {blocked ? (
         <p className="text-sm text-[var(--ink-muted)]">اختاري عنصر من المستوى اللي فوق الأول.</p>
       ) : isLoading ? (
-        <p className="text-sm text-[var(--ink-muted)]">...جارٍ التحميل</p>
+        // skeleton يحاكي المحتوى بدل نص التحميل العاري
+        <SkeletonCardList count={3} lines={1} />
       ) : (
         <>
           <div className="mb-3 flex flex-wrap gap-2">

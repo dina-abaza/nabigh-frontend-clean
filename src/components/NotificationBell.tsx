@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useNotifications } from '@/context/NotificationsContext';
 import { NotificationRow } from '@/components/NotificationRow';
+import { Skeleton } from '@/components/Skeleton';
 
 // آخر كام إشعار في القائمة المنسدلة (الباقي في صفحة /notifications)
 const DROPDOWN_LIMIT = 8;
@@ -99,9 +100,12 @@ export function NotificationBell() {
 
           <div className="max-h-80 overflow-y-auto">
             {isLoading && latest.length === 0 ? (
-              <p className="px-4 py-6 text-center text-sm text-[var(--ink-muted)]">
-                ...جارٍ التحميل
-              </p>
+              // skeleton لصفوف الإشعارات بدل نص التحميل العاري
+              <div className="flex flex-col gap-3 px-4 py-4">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <Skeleton key={index} className="h-4 w-full" />
+                ))}
+              </div>
             ) : visibleNotifications.length === 0 ? (
               <p className="px-4 py-6 text-center text-sm text-[var(--ink-muted)]">
                 مفيش إشعارات لسه

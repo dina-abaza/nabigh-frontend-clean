@@ -6,6 +6,7 @@ import { RequireRole } from '@/components/RequireRole';
 import { CatalogPicker, EMPTY_CATALOG_SELECTION, type CatalogSelection } from '@/components/CatalogPicker';
 import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import type { CatalogItem, Pagination, TeacherProfile } from '@/lib/types';
+import { SkeletonCardList } from '@/components/Skeleton';
 
 function CreateTeacherForm({ onCreated }: { onCreated: () => void }) {
   const [name, setName] = useState('');
@@ -365,7 +366,8 @@ function AdminTeachersContent() {
       {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
 
       {isLoading ? (
-        <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>
+        // skeleton يحاكي المحتوى بدل نص التحميل العاري
+        <SkeletonCardList count={3} lines={1} />
       ) : (
         <div className={`overflow-x-auto ${cardClass} !p-0`}>
           <table className="w-full text-right text-sm">

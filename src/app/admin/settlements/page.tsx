@@ -5,6 +5,7 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
 import { cardClass, ghostButtonClass } from '@/lib/ui';
 import type { Pagination, Settlement } from '@/lib/types';
+import { SkeletonCardList } from '@/components/Skeleton';
 
 function minorToMajor(amountMinor: number, currency: string) {
   return `${(amountMinor / 100).toFixed(2)} ${currency}`;
@@ -38,7 +39,8 @@ function AdminSettlementsContent() {
     };
   }, [page]);
 
-  if (isLoading) return <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>;
+  // skeleton يحاكي المحتوى بدل نص التحميل العاري
+  if (isLoading) return <SkeletonCardList count={3} />;
   if (error) return <p className="text-[var(--bad)]">{error}</p>;
 
   return (

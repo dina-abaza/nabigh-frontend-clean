@@ -5,6 +5,7 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
 import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import type { FeeRule, PaymentGatewayConfig, PaymentProviderDef } from '@/lib/types';
+import { SkeletonCardList } from '@/components/Skeleton';
 
 function feeRuleKey(method: string, currency: string) {
   return `${method}__${currency}`;
@@ -337,7 +338,8 @@ function AdminPaymentGatewaysContent() {
     };
   }, []);
 
-  if (isLoading) return <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>;
+  // skeleton يحاكي المحتوى بدل نص التحميل العاري
+  if (isLoading) return <SkeletonCardList count={3} />;
   if (error) return <p className="text-[var(--bad)]">{error}</p>;
 
   return (

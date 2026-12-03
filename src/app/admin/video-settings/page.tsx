@@ -5,6 +5,7 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
 import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import type { VideoProvider, VideoSettings } from '@/lib/types';
+import { SkeletonCardList } from '@/components/Skeleton';
 
 function VideoSettingsContent() {
   const [providers, setProviders] = useState<VideoProvider[]>([]);
@@ -93,7 +94,8 @@ function VideoSettingsContent() {
     }
   }
 
-  if (isLoading) return <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>;
+  // skeleton يحاكي المحتوى بدل نص التحميل العاري
+  if (isLoading) return <SkeletonCardList count={3} />;
   if (error) return <p className="text-[var(--bad)]">{error}</p>;
 
   return (

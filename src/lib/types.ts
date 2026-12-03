@@ -301,8 +301,9 @@ export interface Payment {
   teacherNetMinor: number;
   platformNetMinor: number;
   status: PaymentStatus;
-  courseId?: string;
-  studentId?: string;
+  // في قوائم الأدمن يصلان populated (عنوان الكورس، اسم الطالب وبريده)
+  courseId?: string | { _id?: string; title?: string };
+  studentId?: string | { _id?: string; name?: string; email?: string };
   createdAt?: string;
   updatedAt?: string;
 }

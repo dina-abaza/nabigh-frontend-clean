@@ -6,6 +6,7 @@ import { RequireRole } from '@/components/RequireRole';
 import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import { piastresToEgp } from '@/lib/money';
 import type { CatalogItem, OfferStatus, SubjectOffer, TeacherRef } from '@/lib/types';
+import { SkeletonCardList } from '@/components/Skeleton';
 
 const STATUS_LABELS: Record<OfferStatus, string> = {
   pending_review: 'قيد المراجعة',
@@ -153,7 +154,8 @@ function AdminOffersContent() {
       {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
 
       {isLoading ? (
-        <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>
+        // skeleton يحاكي المحتوى بدل نص التحميل العاري
+        <SkeletonCardList count={3} lines={1} />
       ) : offers.length === 0 ? (
         <p className="text-center text-[var(--ink-muted)]">لا توجد عروض</p>
       ) : (
