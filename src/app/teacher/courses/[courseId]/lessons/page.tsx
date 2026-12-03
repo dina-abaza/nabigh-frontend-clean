@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
 import { LessonPlayer } from '@/components/LessonPlayer';
+import { EmptyState } from '@/components/EmptyState';
 import { ImageField } from '@/components/ImageField';
 import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import type { Lesson, LessonPlayback } from '@/lib/types';
@@ -16,6 +17,14 @@ const VIDEO_STATUS_LABELS: Record<string, string> = {
   processing: 'جارٍ المعالجة',
   ready: 'جاهز',
   failed: 'فشل',
+};
+
+// ألوان شارات حالة الفيديو: رمادي بانتظار الرفع، كهرماني جارٍ المعالجة، أخضر جاهز، أحمر فشل
+const VIDEO_STATUS_BADGE_STYLES: Record<string, string> = {
+  awaiting_upload: 'border-[var(--line)] text-[var(--ink-muted)]',
+  processing: 'border-[var(--gold-500)]/60 bg-[var(--gold-100)] text-[var(--gold-ink)]',
+  ready: 'border-[var(--ok)]/60 text-[var(--ok)]',
+  failed: 'border-[var(--bad)]/60 text-[var(--bad)]',
 };
 
 /**
@@ -191,8 +200,19 @@ function AddLessonForm({ courseId, onCreated }: { courseId: string; onCreated: (
   );
 }
 
-/** لوحة فيديو لدرس موجود بلا فيديو أو بحاجة لمتابعة حالة المعالجة. */
-function LessonVideoPanel({ lesson, onUpdated }: { lesson: Lesson; onUpdated: (lesson: Lesson) => void }) {
+/**
+ * لوحة رفع/استبدال فيديو درس موجود — تُفتح من زر «رفع/استبدال الفيديو» في صف إجراءات الكارت.
+ * شارة الحالة وتحديثها وإشعار الطلاب انتقلوا لصف الرأس والإجراءات في LessonRow.
+ */
+function LessonVideoPanel({
+  lesson,
+  open,
+  onUpdated,
+}: {
+  lesson: Lesson;
+  open: boolean;
+  onUpdated: () => void;
+}) {
   const [mode, setMode] = useState<'file' | 'url' | null>(null);
   const [sourceUrl, setSourceUrl] = useState('');
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
@@ -200,43 +220,6 @@ function LessonVideoPanel({ lesson, onUpdated }: { lesson: Lesson; onUpdated: (l
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // زر إشعار الطلاب بجاهزية الفيديو — الباك يرفض بتكرار 409 لو اتبعت قبل كده
-  const [isNotifying, setIsNotifying] = useState(false);
-  const [notifiedAt, setNotifiedAt] = useState<string | null>(
-    lesson.video?.studentsNotifiedAt ?? null
-  );
-
-  async function notifyStudents() {
-    setError(null);
-    setMessage(null);
-    setIsNotifying(true);
-    try {
-      const response = await api.post(`/lessons/${lesson._id}/notify-video`);
-      setNotifiedAt(response.data.data?.notifiedAt ?? new Date().toISOString());
-      setMessage(`اتبعت الإشعار لـ ${response.data.data?.studentsCount ?? 0} طالب`);
-    } catch (apiError) {
-      const apiMessage = getApiErrorMessage(apiError).message;
-      setError(apiMessage);
-      // 409 "أُرسل من قبل" — نعلّم الزر كمُرسل حتى لا يتكرر الضغط
-      if (apiMessage.includes('من قبل')) setNotifiedAt(new Date().toISOString());
-    } finally {
-      setIsNotifying(false);
-    }
-  }
-
-  async function refreshStatus() {
-    setIsBusy(true);
-    setError(null);
-    try {
-      const response = await api.post(`/lessons/${lesson._id}/video-status/refresh`);
-      onUpdated(response.data.data);
-    } catch (apiError) {
-      setError(getApiErrorMessage(apiError).message);
-    } finally {
-      setIsBusy(false);
-    }
-  }
 
   async function handleFilePicked(pickedFile: File) {
     setIsBusy(true);
@@ -256,6 +239,7 @@ function LessonVideoPanel({ lesson, onUpdated }: { lesson: Lesson; onUpdated: (l
           },
         });
         setMessage('تم رفع الفيديو، جارٍ المعالجة من المزود.');
+        onUpdated();
       } else {
         setMessage(
           `مزود الفيديو الحالي يحتاج تكامل إضافي (وضع "${upload.mode}") غير مُفعّل في هذه النسخة من الواجهة بعد.`,
@@ -278,6 +262,7 @@ function LessonVideoPanel({ lesson, onUpdated }: { lesson: Lesson; onUpdated: (l
       await api.post(`/lessons/${lesson._id}/video-upload`, { sourceUrl });
       setMessage('تم إرسال الرابط، جارٍ استيراد الفيديو ومعالجته من المزود.');
       setSourceUrl('');
+      onUpdated();
     } catch (apiError) {
       setError(getApiErrorMessage(apiError).message);
     } finally {
@@ -285,33 +270,14 @@ function LessonVideoPanel({ lesson, onUpdated }: { lesson: Lesson; onUpdated: (l
     }
   }
 
-  return (
-    <div className="mt-2 flex flex-col gap-2 text-sm">
-      <div className="flex items-center gap-2">
-        <span className="text-[var(--ink-muted)]">
-          حالة الفيديو: {lesson.video ? VIDEO_STATUS_LABELS[lesson.video.status] ?? lesson.video.status : 'لم يُرفع بعد'}
-        </span>
-        <button onClick={refreshStatus} disabled={isBusy} className="text-xs underline text-[var(--heading)]">
-          تحديث الحالة
-        </button>
-        {lesson.video?.status === 'ready' &&
-          (notifiedAt ? (
-            <span className="text-xs text-[var(--ink-muted)]">تم إشعار الطلاب ✓</span>
-          ) : (
-            <button
-              onClick={notifyStudents}
-              disabled={isNotifying}
-              className="text-xs underline text-[var(--heading)]"
-            >
-              {isNotifying ? '...جارٍ الإرسال' : 'إشعار الطلاب بجاهزية الفيديو'}
-            </button>
-          ))}
-      </div>
+  if (!open) return null;
 
+  return (
+    <div className="flex flex-col gap-2 text-sm">
       {!mode ? (
         <div className="flex flex-wrap gap-2">
           <button onClick={() => setMode('file')} className={`${ghostButtonClass} !px-3 !py-1 text-xs`}>
-            رفع ملف من الجهاز
+            ملف من الجهاز
           </button>
           <button onClick={() => setMode('url')} className={`${ghostButtonClass} !px-3 !py-1 text-xs`}>
             استيراد من رابط
@@ -370,57 +336,6 @@ function LessonVideoPanel({ lesson, onUpdated }: { lesson: Lesson; onUpdated: (l
   );
 }
 
-/**
- * معاينة الفيديو للمدرس: تجلب رابط تشغيل مؤقتًا من endpoint المعاينة
- * وتعرضه بنفس مشغل الطالب. تظهر فقط عندما يكون الفيديو جاهزًا.
- */
-function LessonPreview({ lesson }: { lesson: Lesson }) {
-  const [playback, setPlayback] = useState<LessonPlayback | null>(null);
-  const [isOpen, setIsOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
-
-  async function loadPreview() {
-    setIsBusy(true);
-    setError(null);
-    try {
-      const response = await api.get(`/lessons/${lesson._id}/playback-preview`);
-      setPlayback(response.data.data.playback);
-      setIsOpen(true);
-    } catch (apiError) {
-      setError(getApiErrorMessage(apiError).message);
-    } finally {
-      setIsBusy(false);
-    }
-  }
-
-  if (lesson.video?.status !== 'ready') return null;
-
-  return (
-    <div className="mt-2 flex flex-col gap-2">
-      {!isOpen ? (
-        <div className="flex items-center gap-2">
-          <button onClick={loadPreview} disabled={isBusy} className="text-xs underline text-[var(--heading)]">
-            {isBusy ? '...جارٍ تحميل المعاينة' : 'معاينة الفيديو'}
-          </button>
-          {error && <span className="text-xs text-[var(--bad)]">{error}</span>}
-        </div>
-      ) : (
-        playback && (
-          <div className="flex flex-col gap-1">
-            <div className="aspect-video w-full overflow-hidden rounded bg-black">
-              <LessonPlayer playback={playback} onPlaybackError={loadPreview} />
-            </div>
-            <button onClick={() => setIsOpen(false)} className="self-start text-xs text-[var(--ink-muted)]">
-              إغلاق المعاينة
-            </button>
-          </div>
-        )
-      )}
-    </div>
-  );
-}
-
 function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => void }) {
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(lesson.title);
@@ -433,6 +348,21 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // لوحة رفع/استبدال الفيديو تُفتح من الزر الأساسي في صف الإجراءات
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [isRefreshingStatus, setIsRefreshingStatus] = useState(false);
+
+  // إشعار الطلاب بجاهزية الفيديو — الباك يرفض التكرار بـ 409 فنعلّمه كمُرسل
+  const [isNotifying, setIsNotifying] = useState(false);
+  const [notifiedAt, setNotifiedAt] = useState<string | null>(
+    lesson.video?.studentsNotifiedAt ?? null,
+  );
+
+  // معاينة المدرس للفيديو الجاهز بنفس مشغل الطالب
+  const [playback, setPlayback] = useState<LessonPlayback | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
 
   async function saveEdits() {
     setIsSubmitting(true);
@@ -465,6 +395,59 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
       setIsSubmitting(false);
     }
   }
+
+  // تحديث حالة المعالجة من المزود عند الطلب من أيقونة ↻ بجانب الشارة
+  async function refreshStatus() {
+    setIsRefreshingStatus(true);
+    setError(null);
+    try {
+      await api.post(`/lessons/${lesson._id}/video-status/refresh`);
+      onChanged();
+    } catch (apiError) {
+      setError(getApiErrorMessage(apiError).message);
+    } finally {
+      setIsRefreshingStatus(false);
+    }
+  }
+
+  async function notifyStudents() {
+    setError(null);
+    setIsNotifying(true);
+    try {
+      const response = await api.post(`/lessons/${lesson._id}/notify-video`);
+      setNotifiedAt(response.data.data?.notifiedAt ?? new Date().toISOString());
+    } catch (apiError) {
+      const apiMessage = getApiErrorMessage(apiError).message;
+      setError(apiMessage);
+      // 409 "أُرسل من قبل" — نعلّم الزر كمُرسل حتى لا يتكرر الضغط
+      if (apiMessage.includes('من قبل')) setNotifiedAt(new Date().toISOString());
+    } finally {
+      setIsNotifying(false);
+    }
+  }
+
+  async function loadPreview() {
+    setIsLoadingPreview(true);
+    setError(null);
+    try {
+      const response = await api.get(`/lessons/${lesson._id}/playback-preview`);
+      setPlayback(response.data.data.playback);
+      setPreviewOpen(true);
+    } catch (apiError) {
+      setError(getApiErrorMessage(apiError).message);
+    } finally {
+      setIsLoadingPreview(false);
+    }
+  }
+
+  const videoStatus = lesson.video?.status ?? null;
+  // شارة الحالة: رمادي لم يُرفع، كهرماني جارٍ المعالجة، أخضر جاهز، أحمر فشل
+  const statusLabel = videoStatus
+    ? VIDEO_STATUS_LABELS[videoStatus] ?? videoStatus
+    : 'لم يُرفع';
+  const statusBadgeClass = videoStatus
+    ? VIDEO_STATUS_BADGE_STYLES[videoStatus] ?? 'border-[var(--line)] text-[var(--ink-muted)]'
+    : 'border-[var(--line)] text-[var(--ink-muted)]';
 
   return (
     <div className={cardClass}>
@@ -505,32 +488,87 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
         />
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
-            {lesson.imageUrl && (
-              // صورة مصغّرة اختيارية للدرس — تظهر بجانب عنوانه
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={lesson.imageUrl}
-                alt=""
-                className="h-12 w-20 rounded-lg border border-[var(--line)] object-cover"
-              />
-            )}
-            <div>
-            <p className="font-semibold">
-              {lesson.order}. {lesson.title}
-            </p>
-            {/* المدة تُعرض بعد حسابها من الفيديو فقط */}
-            {lesson.durationMinutes != null && (
-              <p className="text-xs text-[var(--ink-muted)]">{lesson.durationMinutes} دقيقة</p>
-            )}
+        <div className="flex flex-col gap-3">
+          {/* صف الرأس: الصورة والعنوان والمدة في طرف، وشارة حالة الفيديو مع ↻ في الطرف الآخر */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-3">
+              {lesson.imageUrl && (
+                // صورة مصغّرة اختيارية للدرس — تظهر بجانب عنوانه
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={lesson.imageUrl}
+                  alt=""
+                  className="h-12 w-20 rounded-lg border border-[var(--line)] object-cover"
+                />
+              )}
+              <div>
+                <p className="font-semibold">
+                  {lesson.order}. {lesson.title}
+                </p>
+                {/* المدة تُعرض بعد حسابها من الفيديو فقط */}
+                {lesson.durationMinutes != null && (
+                  <p className="text-xs text-[var(--ink-muted)]">{lesson.durationMinutes} دقيقة</p>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className={`rounded-full border px-3 py-1 text-xs ${statusBadgeClass}`}>
+                {statusLabel}
+              </span>
+              <button
+                onClick={refreshStatus}
+                disabled={isRefreshingStatus}
+                title="تحديث الحالة"
+                aria-label="تحديث حالة الفيديو"
+                className="px-1 text-sm text-[var(--ink-muted)] hover:text-[var(--heading)] disabled:opacity-50"
+              >
+                ↻
+              </button>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button onClick={() => setIsEditing(true)} className="text-xs underline text-[var(--heading)]">
+
+          {/* صف إجراءات واحد تحت خط فاصل: ذهبي أساسي للرفع/الاستبدال + شبح للباقي + حذف أحمر بحدود — يلف على الموبايل */}
+          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-3">
+            {videoStatus !== 'processing' && (
+              <button
+                onClick={() => setUploadOpen((current) => !current)}
+                className={`${primaryButtonClass} !px-4 !py-1.5 text-sm`}
+              >
+                {uploadOpen ? 'إغلاق الرفع' : lesson.video ? 'استبدال الفيديو' : 'رفع الفيديو'}
+              </button>
+            )}
+            <button
+              onClick={() => setIsEditing(true)}
+              className={`${ghostButtonClass} !px-4 !py-1.5 text-sm`}
+            >
               تعديل
             </button>
-            <button onClick={deleteLesson} disabled={isSubmitting} className="text-xs text-[var(--bad)]">
+            {videoStatus === 'ready' && (
+              <button
+                onClick={loadPreview}
+                disabled={isLoadingPreview}
+                className={`${ghostButtonClass} !px-4 !py-1.5 text-sm`}
+              >
+                {isLoadingPreview ? '...جارٍ تحميل المعاينة' : 'معاينة'}
+              </button>
+            )}
+            {videoStatus === 'ready' &&
+              (notifiedAt ? (
+                <span className="text-xs text-[var(--ink-muted)]">تم إشعار الطلاب ✓</span>
+              ) : (
+                <button
+                  onClick={notifyStudents}
+                  disabled={isNotifying}
+                  className={`${ghostButtonClass} !px-4 !py-1.5 text-sm`}
+                >
+                  {isNotifying ? '...جارٍ الإرسال' : 'إشعار الطلاب'}
+                </button>
+              ))}
+            <button
+              onClick={deleteLesson}
+              disabled={isSubmitting}
+              className="rounded-full border border-[var(--bad)]/60 px-4 py-1.5 text-sm font-semibold text-[var(--bad)] disabled:opacity-50"
+            >
               حذف
             </button>
           </div>
@@ -539,8 +577,19 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
 
       {error && <p className="mt-2 text-sm text-[var(--bad)]">{error}</p>}
 
-      <LessonVideoPanel lesson={lesson} onUpdated={onChanged} />
-      <LessonPreview lesson={lesson} />
+      <LessonVideoPanel lesson={lesson} open={uploadOpen} onUpdated={onChanged} />
+
+      {/* مشغل المعاينة يظهر بعد فتحها فقط، والإغلاق يخفيه */}
+      {previewOpen && playback && (
+        <div className="mt-2 flex flex-col gap-1">
+          <div className="aspect-video w-full overflow-hidden rounded bg-black">
+            <LessonPlayer playback={playback} onPlaybackError={loadPreview} />
+          </div>
+          <button onClick={() => setPreviewOpen(false)} className="self-start text-xs text-[var(--ink-muted)]">
+            إغلاق المعاينة
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -582,7 +631,11 @@ function LessonsContent({ courseId }: { courseId: string }) {
       {isLoading ? (
         <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>
       ) : lessons.length === 0 ? (
-        <p className="text-center text-[var(--ink-muted)]">لا توجد دروس بعد</p>
+        <EmptyState
+          icon="🎬"
+          title="لا توجد دروس بعد"
+          description="أضف أول درس من النموذج اللي فوق."
+        />
       ) : (
         <div className="flex flex-col gap-3">
           {lessons

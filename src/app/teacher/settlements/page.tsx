@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
 import { cardClass } from '@/lib/ui';
+import { EmptyState } from '@/components/EmptyState';
 import type { Settlement } from '@/lib/types';
 
 function minorToMajor(amountMinor: number, currency: string) {
@@ -37,7 +38,13 @@ function TeacherSettlementsContent() {
   if (error) return <p className="text-[var(--bad)]">{error}</p>;
 
   if (settlements.length === 0) {
-    return <p className="text-center text-[var(--ink-muted)]">لا توجد مستحقات بعد</p>;
+    return (
+      <EmptyState
+        icon="💰"
+        title="لا توجد مستحقات بعد"
+        description="مستحقاتك من اشتراكات الطلاب هتظهر هنا بعد ما تُسدد."
+      />
+    );
   }
 
   return (

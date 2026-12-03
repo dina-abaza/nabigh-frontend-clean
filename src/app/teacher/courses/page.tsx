@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
 import CourseRating from '@/components/CourseRating';
+import { EmptyState } from '@/components/EmptyState';
 import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import { piastresToEgp } from '@/lib/money';
 import type { Course, CourseStatus, Pagination } from '@/lib/types';
@@ -15,6 +16,15 @@ const STATUS_LABELS: Record<CourseStatus, string> = {
   published: 'منشور',
   unpublished: 'مسحوب',
   archived: 'مؤرشف',
+};
+
+// ألوان شارات حالة الكورس: رمادي للمسودة/المسحوب/المؤرشف، كهرماني لقيد المراجعة، أخضر للمنشور
+const STATUS_BADGE_STYLES: Record<CourseStatus, string> = {
+  draft: 'border-[var(--line)] text-[var(--ink-muted)]',
+  pending_review: 'border-[var(--gold-500)]/60 bg-[var(--gold-100)] text-[var(--gold-ink)]',
+  published: 'border-[var(--ok)]/60 text-[var(--ok)]',
+  unpublished: 'border-[var(--line)] text-[var(--ink-muted)]',
+  archived: 'border-[var(--line)] text-[var(--ink-muted)]',
 };
 
 function CourseRow({ course, onChanged }: { course: Course; onChanged: () => void }) {
@@ -57,7 +67,12 @@ function CourseRow({ course, onChanged }: { course: Course; onChanged: () => voi
         <CourseRating ratingSum={course.ratingSum} ratingsCount={course.ratingsCount} />
       </td>
       <td className="p-3 font-heading">{piastresToEgp(course.price)} ج.م</td>
-      <td className="p-3">{STATUS_LABELS[course.status]}</td>
+      <td className="p-3">
+        {/* شارة ملوّنة بدل النص العادي لتفرق الحالة بنظرة واحدة */}
+        <span className={`rounded-full border px-3 py-1 text-xs ${STATUS_BADGE_STYLES[course.status]}`}>
+          {STATUS_LABELS[course.status]}
+        </span>
+      </td>
       <td className="p-3">
         <div className="flex items-center gap-2">
           {(course.status === 'draft' || course.status === 'unpublished') && (
@@ -167,7 +182,8 @@ function TeacherCoursesContent() {
             </tbody>
           </table>
           {courses.length === 0 && (
-            <p className="p-4 text-center text-[var(--ink-muted)]">لا توجد كورسات بعد</p>
+            // حالة فارغة موحّدة بلا كارت إضافي لأنها داخل كارت الجدول أصلًا
+            <EmptyState bare icon="📚" title="لا توجد كورسات بعد" description="أنشئ أول كورس ليك من الزر اللي فوق." />
           )}
         </div>
       )}

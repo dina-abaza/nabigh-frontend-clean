@@ -7,6 +7,7 @@ import { RequireRole } from '@/components/RequireRole';
 import { StudentSidebar } from '@/components/StudentSidebar';
 import { DashboardTopbar } from '@/components/DashboardTopbar';
 import { cardClass, ghostButtonClass } from '@/lib/ui';
+import { EmptyState } from '@/components/EmptyState';
 import type { Payment, PaymentStatus } from '@/lib/types';
 
 const STATUS_LABELS: Record<PaymentStatus, string> = {
@@ -109,7 +110,13 @@ function PaymentsContent() {
             <PaymentRow key={payment._id} payment={payment} onRefresh={refreshOne} />
           ))}
           {payments.length === 0 && (
-            <p className="text-center text-[var(--ink-muted)]">لا توجد عمليات دفع بعد</p>
+            <EmptyState
+              icon="🧾"
+              title="لا توجد عمليات دفع بعد"
+              description="أي عملية دفع هتعملها هتظهر هنا بحالتها."
+              actionHref="/courses"
+              actionLabel="تصفح الكورسات"
+            />
           )}
         </div>
       ) : null}

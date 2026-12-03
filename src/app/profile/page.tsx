@@ -53,7 +53,8 @@ function ProfileForm({ user }: { user: AuthUser }) {
       <dl className={`flex flex-col gap-3 ${cardClass}`}>
         <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
           <dt className="flex-none text-[var(--ink-muted)]">البريد الإلكتروني</dt>
-          <dd className="min-w-0 break-all">{user.email}</dd>
+          {/* الإيميل LTR داخل واجهة عربية: اتجاه يسار + كسر عند الحاجة فقط حتى لا يتشقق منتصف الكلمة */}
+          <dd dir="ltr" className="min-w-0 text-left [overflow-wrap:anywhere]">{user.email}</dd>
         </div>
         <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
           <dt className="flex-none text-[var(--ink-muted)]">الدور</dt>
@@ -120,7 +121,7 @@ export default function ProfilePage() {
   }
 
   const content = (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-4 sm:p-8">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 p-4 sm:p-8">
       <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">ملفي الشخصي</h1>
       <ProfileForm key={user.id} user={user} />
     </main>

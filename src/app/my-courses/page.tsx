@@ -9,6 +9,7 @@ import { DashboardTopbar } from '@/components/DashboardTopbar';
 import { RatingsSection } from '@/components/RatingsSection';
 import CourseRating from '@/components/CourseRating';
 import { cardClass, ghostButtonClass } from '@/lib/ui';
+import { EmptyState } from '@/components/EmptyState';
 import type { Subscription, SubscriptionStatus } from '@/lib/types';
 
 const STATUS_LABELS: Record<SubscriptionStatus, string> = {
@@ -134,15 +135,13 @@ function MyCoursesContent() {
 
   if (subscriptions.length === 0) {
     return (
-      <div className={cardClass}>
-        <p className="text-[var(--ink-muted)]">
-          مفيش كورسات مشترك فيها لسه. تصفحي{' '}
-          <Link href="/courses" className="font-semibold text-[var(--heading)] underline">
-            الكورسات المتاحة
-          </Link>
-          .
-        </p>
-      </div>
+      <EmptyState
+        icon="🎓"
+        title="مفيش كورسات مشترك فيها لسه"
+        description="أول ما تشترك في كورس هيظهر هنا مع حالة اشتراكك."
+        actionHref="/courses"
+        actionLabel="تصفح الكورسات المتاحة"
+      />
     );
   }
 
