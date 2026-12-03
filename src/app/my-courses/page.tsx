@@ -7,6 +7,7 @@ import { RequireRole } from '@/components/RequireRole';
 import { StudentSidebar } from '@/components/StudentSidebar';
 import { DashboardTopbar } from '@/components/DashboardTopbar';
 import { RatingsSection } from '@/components/RatingsSection';
+import CourseRating from '@/components/CourseRating';
 import { cardClass, ghostButtonClass } from '@/lib/ui';
 import type { Subscription, SubscriptionStatus } from '@/lib/types';
 
@@ -54,6 +55,13 @@ function MyCourseCard({ subscription }: { subscription: Subscription }) {
         <div className="min-w-0">
           <p className="truncate font-semibold text-[var(--ink)]">{courseTitle(subscription)}</p>
           <p className="text-sm text-[var(--ink-muted)]">{STATUS_LABELS[subscription.status]}</p>
+          {/* متوسط تقييم الكورس من التجميع المخزّن، أو «جديد» عندما لا توجد تقييمات */}
+          {typeof subscription.courseId !== 'string' && (
+            <CourseRating
+              ratingSum={subscription.courseId.ratingSum}
+              ratingsCount={subscription.courseId.ratingsCount}
+            />
+          )}
         </div>
         {isActive && (
           <div className="flex flex-none items-center gap-2">

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { cardClass, ghostButtonClass } from '@/lib/ui';
 import { piastresToEgp } from '@/lib/money';
+import CourseRating from '@/components/CourseRating';
 import type { Course, Pagination } from '@/lib/types';
 
 function teacherName(course: Course): string {
@@ -69,6 +70,8 @@ export default function CoursesPage() {
               {teacherName(course) && (
                 <p className="mt-1 text-xs text-[var(--ink-muted)]">{teacherName(course)}</p>
               )}
+              {/* متوسط التقييم أو «جديد» عندما لا توجد تقييمات بعد */}
+              <CourseRating ratingSum={course.ratingSum} ratingsCount={course.ratingsCount} />
               <p className="mt-3 font-heading font-bold">{piastresToEgp(course.price)} ج.م</p>
             </Link>
           ))}

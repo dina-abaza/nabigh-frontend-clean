@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
+import CourseRating from '@/components/CourseRating';
 import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import { piastresToEgp } from '@/lib/money';
 import type { Course, CourseStatus, Pagination } from '@/lib/types';
@@ -52,6 +53,8 @@ function CourseRow({ course, onChanged }: { course: Course; onChanged: () => voi
         <Link href={`/teacher/courses/${course._id}`} className="font-semibold text-[var(--heading)] underline">
           {course.title}
         </Link>
+        {/* متوسط تقييم الكورس للمدرّس من التجميع المخزّن، أو «جديد» عندما لا توجد تقييمات */}
+        <CourseRating ratingSum={course.ratingSum} ratingsCount={course.ratingsCount} />
       </td>
       <td className="p-3 font-heading">{piastresToEgp(course.price)} ج.م</td>
       <td className="p-3">{STATUS_LABELS[course.status]}</td>

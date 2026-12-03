@@ -190,6 +190,9 @@ export interface SubscriptionCourseRef {
   price: number;
   subjectId: string;
   status: CourseStatus;
+  // تجميع التقييمات المخزّن ضمن ملخص الكورس لعرض المتوسط على بطاقة «كورساتي»
+  ratingSum?: number;
+  ratingsCount?: number;
 }
 
 export interface Subscription {

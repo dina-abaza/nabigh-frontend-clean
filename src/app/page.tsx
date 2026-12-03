@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { cardClass } from '@/lib/ui';
 import { piastresToEgp } from '@/lib/money';
+import CourseRating from '@/components/CourseRating';
 import type { Course } from '@/lib/types';
 
 function teacherName(course: Course): string {
@@ -51,12 +52,8 @@ function FeaturedCourses() {
             {teacherName(course) && (
               <p className="mt-1 text-xs text-[var(--ink-muted)]">{teacherName(course)}</p>
             )}
-            {(course.ratingsCount ?? 0) > 0 && (
-              <p className="mt-2 text-xs text-amber-500" dir="ltr">
-                ★ {Math.round(((course.ratingSum ?? 0) / (course.ratingsCount ?? 1)) * 10) / 10}
-                <span className="text-[var(--ink-muted)]"> ({course.ratingsCount})</span>
-              </p>
-            )}
+            {/* متوسط التقييم أو «جديد» عندما لا توجد تقييمات بعد */}
+            <CourseRating ratingSum={course.ratingSum} ratingsCount={course.ratingsCount} />
             <p className="mt-3 font-heading font-bold">{piastresToEgp(course.price)} ج.م</p>
           </Link>
         ))}
