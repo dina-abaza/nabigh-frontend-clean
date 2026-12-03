@@ -24,13 +24,17 @@ export function RatingsSection({
   targetType,
   targetId,
   title,
+  showForm = true,
 }: {
   targetType: 'course' | 'teacher';
   targetId: string;
   title: string;
+  // false في صفحة الكورس العامة: عرض المتوسط والقائمة فقط — الكتابة للمشترك من «كورساتي»
+  showForm?: boolean;
 }) {
   const { user } = useAuth();
-  const isStudent = user?.role === 'student';
+  // نموذج الكتابة يظهر فقط للطالب وحيث يُسمح به (صفحة «كورساتي»)
+  const canWrite = showForm && user?.role === 'student';
   const [list, setList] = useState<RatingsList | null>(null);
   // تقييم الطالب الحالي لو موجود (من GET /ratings/mine)
   const [mine, setMine] = useState<MyRating | null>(null);
@@ -55,9 +59,9 @@ export function RatingsSection({
     };
   }, [targetType, targetId, reloadKey]);
 
-  // تقييمي السابق لنفس الهدف — نملأ النموذج بيه للتعديل
+  // تقييمي السابق لنفس الهدف — نملأ النموذج بيه للتعديل (لا طلب حيث لا نموذج)
   useEffect(() => {
-    if (!isStudent) return;
+    if (!canWrite) return;
     let isMounted = true;
     api
       .get('/ratings/mine')
@@ -76,7 +80,7 @@ export function RatingsSection({
     return () => {
       isMounted = false;
     };
-  }, [isStudent, targetType, targetId, reloadKey]);
+  }, [canWrite, targetType, targetId, reloadKey]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -121,7 +125,7 @@ export function RatingsSection({
         )}
       </div>
 
-      {isStudent && (
+      {canWrite && (
         <form onSubmit={handleSubmit} className="flex flex-col gap-2 border-b border-[var(--line)] pb-3">
           <div className="flex items-center gap-1" dir="ltr">
             {[1, 2, 3, 4, 5].map((value) => (

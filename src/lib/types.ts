@@ -176,11 +176,17 @@ export interface VideoSettings {
 
 export type SubscriptionStatus = 'active' | 'cancelled' | 'pending_payment';
 
+// مرجع المدرس المعبأ مع الكورس (الاشتراكات): يحمل اسم المدرس عبر user
+export interface SubscriptionTeacherRef {
+  _id: string;
+  user?: { name: string } | null;
+}
+
 export interface SubscriptionCourseRef {
   _id: string;
   title: string;
   imageUrl?: string | null;
-  teacherId: string;
+  teacherId: string | SubscriptionTeacherRef;
   price: number;
   subjectId: string;
   status: CourseStatus;

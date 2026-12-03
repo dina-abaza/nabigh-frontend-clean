@@ -6,7 +6,8 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
 import { StudentSidebar } from '@/components/StudentSidebar';
 import { DashboardTopbar } from '@/components/DashboardTopbar';
-import { cardClass } from '@/lib/ui';
+import { RatingsSection } from '@/components/RatingsSection';
+import { cardClass, ghostButtonClass } from '@/lib/ui';
 import type { Subscription, SubscriptionStatus } from '@/lib/types';
 
 const STATUS_LABELS: Record<SubscriptionStatus, string> = {
@@ -22,6 +23,75 @@ function courseTitle(subscription: Subscription): string {
 // صورة الكورس الاختيارية من مرجع الاشتراك — فارغة لو الكورس بلا صورة أو لم يُعبَّأ
 function courseImageUrl(subscription: Subscription): string | null {
   return typeof subscription.courseId === 'string' ? null : (subscription.courseId.imageUrl ?? null);
+}
+
+// معرّف المدرس واسمه من مرجع الكورس المعبأ — الاسم يظهر في عنوان قسم تقييم المدرس
+function teacherRef(subscription: Subscription): { id: string; name: string | null } | null {
+  if (typeof subscription.courseId === 'string') return null;
+  const teacher = subscription.courseId.teacherId;
+  if (typeof teacher === 'string') return { id: teacher, name: null };
+  return { id: teacher._id, name: teacher.user?.name ?? null };
+}
+
+// كارت اشتراك واحد: بيانات الكورس + زر الكورس + قسم التقييم القابل للطي للاشتراك النشط فقط.
+// التقييم من هنا (وليس من صفحة الكورس العامة) حتى لا يقابل غير المشترك خطأ صلاحية.
+function MyCourseCard({ subscription }: { subscription: Subscription }) {
+  const [showRatings, setShowRatings] = useState(false);
+  const isActive = subscription.status === 'active';
+  const teacher = teacherRef(subscription);
+
+  return (
+    <div className={`${cardClass} flex flex-col gap-3`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {courseImageUrl(subscription) && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={courseImageUrl(subscription) ?? ''}
+            alt=""
+            className="h-14 w-24 flex-none rounded-lg border border-[var(--line)] object-cover"
+          />
+        )}
+        <div className="min-w-0">
+          <p className="truncate font-semibold text-[var(--ink)]">{courseTitle(subscription)}</p>
+          <p className="text-sm text-[var(--ink-muted)]">{STATUS_LABELS[subscription.status]}</p>
+        </div>
+        {isActive && (
+          <div className="flex flex-none items-center gap-2">
+            <button
+              onClick={() => setShowRatings((current) => !current)}
+              className={`${ghostButtonClass} !py-1.5 text-sm`}
+            >
+              {showRatings ? 'إخفاء التقييم' : 'قيّمي الكورس والمدرس'}
+            </button>
+            <Link
+              href={`/learn/${courseId(subscription)}`}
+              className="rounded-full bg-[var(--gold-500)] px-4 py-1.5 text-sm font-bold text-[var(--on-gold)]"
+            >
+              ادخلي الكورس
+            </Link>
+          </div>
+        )}
+      </div>
+
+      {/* نموذج التقييم للمشترك النشط فقط — الاشتراك غير النشط بلا تقييم */}
+      {isActive && showRatings && (
+        <>
+          <RatingsSection
+            targetType="course"
+            targetId={courseId(subscription)}
+            title="تقييم الكورس"
+          />
+          {teacher && (
+            <RatingsSection
+              targetType="teacher"
+              targetId={teacher.id}
+              title={teacher.name ? `تقييم المدرس (${teacher.name})` : 'تقييم المدرس'}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
 }
 
 function courseId(subscription: Subscription): string {
@@ -71,28 +141,7 @@ function MyCoursesContent() {
   return (
     <div className="flex flex-col gap-3">
       {subscriptions.map((subscription) => (
-        <div key={subscription._id} className={`${cardClass} flex flex-wrap items-center justify-between gap-2`}>
-          {courseImageUrl(subscription) && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={courseImageUrl(subscription) ?? ''}
-              alt=""
-              className="h-14 w-24 flex-none rounded-lg border border-[var(--line)] object-cover"
-            />
-          )}
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-[var(--ink)]">{courseTitle(subscription)}</p>
-            <p className="text-sm text-[var(--ink-muted)]">{STATUS_LABELS[subscription.status]}</p>
-          </div>
-          {subscription.status === 'active' && (
-            <Link
-              href={`/learn/${courseId(subscription)}`}
-              className="flex-none rounded-full bg-[var(--gold-500)] px-4 py-1.5 text-sm font-bold text-[var(--on-gold)]"
-            >
-              ادخلي الكورس
-            </Link>
-          )}
-        </div>
+        <MyCourseCard key={subscription._id} subscription={subscription} />
       ))}
     </div>
   );

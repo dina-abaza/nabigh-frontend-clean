@@ -108,13 +108,14 @@ export default function CourseDetailPage() {
       </div>
 
       {/* تقييم الكورس — الكتابة للمشترك النشط فقط والباك يفرضها بـ403 */}
-      <RatingsSection targetType="course" targetId={course._id} title="تقييمات الكورس" />
+      <RatingsSection targetType="course" targetId={course._id} title="تقييمات الكورس" showForm={false} />
       {/* تقييم المدرس — يظهر لما يكون المدرس معبّأ populated في رد الكورس */}
       {typeof course.teacherId !== 'string' && (
         <RatingsSection
           targetType="teacher"
           targetId={course.teacherId._id}
           title={`تقييمات المدرس (${teacherName(course)})`}
+          showForm={false}
         />
       )}
     </main>
