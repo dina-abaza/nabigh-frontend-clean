@@ -349,6 +349,8 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // لوحة «إضافة فيديو» في الكارت — تظهر فقط للدرس اللي لسه مفيهوش فيديو
+  const [uploadOpen, setUploadOpen] = useState(false);
   const [isRefreshingStatus, setIsRefreshingStatus] = useState(false);
 
   // إشعار الطلاب بجاهزية الفيديو — الباك يرفض التكرار بـ 409 فنعلّمه كمُرسل
@@ -530,9 +532,18 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
             </div>
           </div>
 
-          {/* صف إجراءات واحد تحت خط فاصل: تعديل/معاينة/إشعار شبح بنفس المقاس + حذف أحمر بحدود — يلف على الموبايل.
-              رفع الفيديو في نموذج «إضافة درس» بالأعلى، واستبداله من وضع «تعديل» */}
+          {/* صف إجراءات واحد تحت خط فاصل: «إضافة فيديو» ذهبي يظهر فقط بلا فيديو + تعديل/معاينة/إشعار شبح بنفس المقاس + حذف أحمر بحدود — يلف على الموبايل.
+              الرفع الأول متاح هنا وفي نموذج «إضافة درس» بالأعلى، والاستبدال من وضع «تعديل» */}
           <div className="flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-3">
+            {/* إضافة الفيديو الأولى من الكارت نفسه؛ بعد ما يتضاف يختفي الزر ويفضل الاستبدال من «تعديل» */}
+            {!lesson.video && (
+              <button
+                onClick={() => setUploadOpen((current) => !current)}
+                className={`${primaryButtonClass} !px-4 !py-1.5 text-sm`}
+              >
+                {uploadOpen ? 'إغلاق' : 'إضافة فيديو'}
+              </button>
+            )}
             <button
               onClick={() => setIsEditing(true)}
               className={`${ghostButtonClass} !px-4 !py-1.5 text-sm`}
@@ -572,6 +583,8 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
       )}
 
       {error && <p className="mt-2 text-sm text-[var(--bad)]">{error}</p>}
+
+      <LessonVideoPanel lesson={lesson} open={uploadOpen} onUpdated={onChanged} />
 
       {/* مشغل المعاينة يظهر بعد فتحها فقط، والإغلاق يخفيه */}
       {previewOpen && playback && (
