@@ -386,20 +386,46 @@ function TeacherLiveSessionsContent() {
     };
   }, [reloadKey]);
 
+  // قائمة الحصص انتقلت لنافذة منبثقة تفتح بزرار — الجدول يفضل لوحده في الصفحة
+  const [isSessionsOpen, setIsSessionsOpen] = useState(false);
+
   return (
     <div className="flex flex-col gap-6">
       <CreateSessionForm onCreated={refresh} />
-      {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
-      {isLoading ? (
-        // skeleton يحاكي كروت الحصص بدل نص التحميل العاري
-        <SkeletonCardList count={2} />
-      ) : sessions.length === 0 ? (
-        <p className="text-[var(--ink-muted)]">لسه مفيش حصص.</p>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {sessions.map((session) => (
-            <SessionRow key={session.id} session={session} onChanged={refresh} />
-          ))}
+      {/* زر يفتح نافذة الحصص بدل عرضها تحت الجدول مباشرة */}
+      <button type="button" onClick={() => setIsSessionsOpen(true)} className={primaryButtonClass}>
+        عرض الحصص المجدولة ({sessions.length})
+      </button>
+      {isSessionsOpen && (
+        // نفس قائمة الحصص كما هي، داخل نافذة منبثقة تتمرر داخليًا مهما زاد العدد
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <button
+            type="button"
+            aria-label="إغلاق"
+            onClick={() => setIsSessionsOpen(false)}
+            className="fixed inset-0 bg-black/40"
+          />
+          <div className="relative z-10 flex max-h-[85vh] w-full max-w-2xl flex-col gap-3 overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--background)] p-4 sm:p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading font-bold text-[var(--heading)]">الحصص المجدولة</h2>
+              <button type="button" onClick={() => setIsSessionsOpen(false)} className={ghostButtonClass}>
+                إغلاق
+              </button>
+            </div>
+            {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
+            {isLoading ? (
+              // skeleton يحاكي كروت الحصص بدل نص التحميل العاري
+              <SkeletonCardList count={2} />
+            ) : sessions.length === 0 ? (
+              <p className="text-[var(--ink-muted)]">لسه مفيش حصص.</p>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {sessions.map((session) => (
+                  <SessionRow key={session.id} session={session} onChanged={refresh} />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
