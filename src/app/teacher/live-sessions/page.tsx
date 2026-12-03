@@ -20,8 +20,8 @@ import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/l
 import type { AvailabilityDay, Course, LiveSession } from '@/lib/types';
 
 // ===== تقويم المواعيد الفاضية =====
-// شبكة أسبوع كامل من الباك اند: الفاضي قابل للاختيار والمحجوز يظهر مقفولًا.
-// اختيار خلية يعبّي حقل الموعد؛ الحسم النهائي للتعارض دائمًا في الباك اند.
+// شريط أيام موحد من الباك اند + شبكة ساعات لليوم المختار: الفاضي قابل للاختيار والمحجوز يظهر مشطوبًا.
+// اختيار خلية يعبّي الموعد المعروض بالعربي؛ الحسم النهائي للتعارض دائمًا في الباك اند.
 function AvailabilityCalendar({
   durationMinutes,
   startsAt,
@@ -38,6 +38,8 @@ function AvailabilityCalendar({
   const [days, setDays] = useState<AvailabilityDay[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // اليوم المختار في شريط الأيام — يثبت على يوم الموعد الحالي أو أول يوم متاح
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   // يُعاد الجلب عند تغيير المدة (النوافذ تختلف بها) أو بعد كل محاولة إنشاء
   useEffect(() => {
@@ -68,60 +70,93 @@ function AvailabilityCalendar({
     };
   }, [durationMinutes, reloadKey]);
 
+  // تثبيت اليوم المختار: يفضّل يوم الموعد الحالي، وإلا أول يوم في الأسبوع
+  useEffect(() => {
+    if (days.length === 0) return;
+    setSelectedDate((current) => {
+      if (current && days.some((day) => day.date === current)) return current;
+      const startsDay = startsAt ? startsAt.slice(0, 10) : null;
+      if (startsDay && days.some((day) => day.date === startsDay)) return startsDay;
+      return days[0].date;
+    });
+  }, [days, startsAt]);
+
   const selectedIso = startsAt ? localInputToIso(startsAt) : null;
+  const selectedDay = days.find((day) => day.date === selectedDate) ?? null;
+  // تنسيقات عربية صريحة لاسم اليوم والتاريخ والساعة
   const timeFormatter = new Intl.DateTimeFormat('ar-EG', { hour: 'numeric', minute: '2-digit' });
-  const dayFormatter = new Intl.DateTimeFormat('ar-EG', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'short',
-  });
+  const weekdayFormatter = new Intl.DateTimeFormat('ar-EG', { weekday: 'long' });
+  const dateFormatter = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short' });
 
   return (
     <div className="flex flex-col gap-2">
       <p className="text-xs text-[var(--ink-muted)]">
-        اختاري من المواعيد الفاضية — المشطوب محجوز:
+        اختاري اليوم من الشريط ثم الساعة — المشطوب محجوز:
       </p>
       {isLoading ? (
-        <p className="text-sm text-[var(--ink-muted)]">...جارٍ تحميل التقويم</p>
+        // skeleton يحاكي شريط الأيام وشبكة الساعات بدل نص التحميل العاري
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-32 w-full" />
+        </div>
       ) : error ? (
         <p className="text-sm text-[var(--bad)]">{error}</p>
       ) : (
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {days.map((day) => (
-            <div key={day.date} className="flex w-28 flex-none flex-col gap-1">
-              <p className="text-center text-xs font-semibold text-[var(--ink-muted)]">
-                {dayFormatter.format(new Date(`${day.date}T12:00:00`))}
-              </p>
-              <div className="flex max-h-56 flex-col gap-1 overflow-y-auto">
-                {/* كل ساعات اليوم (24 ساعة) — القائمة تتمرر داخليًا فلا تطول الصفحة */}
-                {day.slots.map((slot) => {
-                    const isSelected = slot.start === selectedIso;
-                    return slot.free ? (
-                      <button
-                        key={slot.start}
-                        type="button"
-                        onClick={() => onPick(slot.start)}
-                        className={`rounded-md border px-2 py-1 text-xs ${
-                          isSelected
-                            ? 'border-[var(--gold-500)] bg-[var(--gold-500)] font-bold text-[var(--on-gold)]'
-                            : 'border-[var(--line)] text-[var(--ink)]'
-                        }`}
-                      >
-                        {timeFormatter.format(new Date(slot.start))}
-                      </button>
-                    ) : (
-                      <span
-                        key={slot.start}
-                        className="rounded-md border border-[var(--line)] px-2 py-1 text-center text-xs text-[var(--ink-muted)] line-through opacity-50"
-                      >
-                        {timeFormatter.format(new Date(slot.start))}
-                      </span>
-                    );
-                  })}
-              </div>
+        <>
+          {/* شريط الأيام الموحد: صف واحد على الشاشة الكبيرة وأيام مكدسة رأسيًا على الموبايل */}
+          <div className="grid grid-cols-1 gap-1 sm:grid-cols-7">
+            {days.map((day) => {
+              const dayDate = new Date(`${day.date}T12:00:00`);
+              const isActive = day.date === selectedDate;
+              return (
+                <button
+                  key={day.date}
+                  type="button"
+                  onClick={() => setSelectedDate(day.date)}
+                  className={`flex items-center justify-between gap-1 rounded-md border px-2 py-1.5 text-xs sm:flex-col sm:justify-center ${
+                    isActive
+                      ? 'border-[var(--gold-500)] bg-[var(--gold-500)] font-bold text-[var(--on-gold)]'
+                      : 'border-[var(--line)] text-[var(--ink)]'
+                  }`}
+                >
+                  <span className="font-semibold">{weekdayFormatter.format(dayDate)}</span>
+                  <span className={isActive ? '' : 'text-[var(--ink-muted)]'}>
+                    {dateFormatter.format(dayDate)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {/* ساعات اليوم المختار: شبكة تلتف بلا أي تمرير داخلي */}
+          {selectedDay && (
+            <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">
+              {selectedDay.slots.map((slot) => {
+                const isSelected = slot.start === selectedIso;
+                return slot.free ? (
+                  <button
+                    key={slot.start}
+                    type="button"
+                    onClick={() => onPick(slot.start)}
+                    className={`rounded-md border px-2 py-1 text-xs ${
+                      isSelected
+                        ? 'border-[var(--gold-500)] bg-[var(--gold-500)] font-bold text-[var(--on-gold)]'
+                        : 'border-[var(--line)] text-[var(--ink)]'
+                    }`}
+                  >
+                    {timeFormatter.format(new Date(slot.start))}
+                  </button>
+                ) : (
+                  <span
+                    key={slot.start}
+                    className="rounded-md border border-[var(--line)] px-2 py-1 text-center text-xs text-[var(--ink-muted)] line-through opacity-50"
+                  >
+                    {timeFormatter.format(new Date(slot.start))}
+                  </span>
+                );
+              })}
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
     </div>
   );
@@ -132,7 +167,8 @@ function CreateSessionForm({ onCreated }: { onCreated: () => void }) {
   const [courses, setCourses] = useState<Course[]>([]);
   const [courseId, setCourseId] = useState('');
   const [topic, setTopic] = useState('');
-  const [startsAt, setStartsAt] = useState(defaultStartInput);
+  // البداية الافتراضية: أقرب ساعة كاملة قادمة عشان تطابق خلية في التقويم
+  const [startsAt, setStartsAt] = useState(() => `${defaultStartInput().slice(0, 13)}:00`);
   const [durationMinutes, setDurationMinutes] = useState(60);
   const [capacity, setCapacity] = useState(50);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -213,14 +249,11 @@ function CreateSessionForm({ onCreated }: { onCreated: () => void }) {
       />
       <div className="flex flex-wrap gap-3">
         <div className="flex flex-col gap-1">
-          <label className="text-xs text-[var(--ink-muted)]">الموعد</label>
-          <input
-            type="datetime-local"
-            value={startsAt}
-            onChange={(e) => setStartsAt(e.target.value)}
-            required
-            className={inputClass}
-          />
+          <label className="text-xs text-[var(--ink-muted)]">الموعد المختار</label>
+          {/* عرض عربي صريح للموعد بدل حقل datetime-local الإنجليزي — الاختيار من تقويم المواعيد بالأسفل */}
+          <p className={`${inputClass} font-semibold text-[var(--heading)]`}>
+            {formatSessionTime(localInputToIso(startsAt))}
+          </p>
         </div>
         <div className="flex flex-col gap-1">
           <label className="text-xs text-[var(--ink-muted)]">المدة (دقيقة)</label>
