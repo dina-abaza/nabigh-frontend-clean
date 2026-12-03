@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { cardClass, primaryButtonClass } from '@/lib/ui';
+import { RatingsSection } from '@/components/RatingsSection';
 import { piastresToEgp } from '@/lib/money';
 import type { Course } from '@/lib/types';
 
@@ -61,6 +62,12 @@ export default function CourseDetailPage() {
         {teacherName(course) && (
           <p className="mt-1 text-sm text-[var(--ink-muted)]">{teacherName(course)}</p>
         )}
+        {(course.ratingsCount ?? 0) > 0 && (
+          <p className="mt-1 text-sm text-amber-500" dir="ltr">
+            ★ {Math.round(((course.ratingSum ?? 0) / (course.ratingsCount ?? 1)) * 10) / 10}
+            <span className="text-[var(--ink-muted)]"> ({course.ratingsCount} تقييم)</span>
+          </p>
+        )}
       </div>
 
       <p className="whitespace-pre-line text-[var(--ink)]">{course.description}</p>
@@ -81,6 +88,17 @@ export default function CourseDetailPage() {
           </button>
         )}
       </div>
+
+      {/* تقييم الكورس — الكتابة للمشترك النشط فقط والباك يفرضها بـ403 */}
+      <RatingsSection targetType="course" targetId={course._id} title="تقييمات الكورس" />
+      {/* تقييم المدرس — يظهر لما يكون المدرس معبّأ populated في رد الكورس */}
+      {typeof course.teacherId !== 'string' && (
+        <RatingsSection
+          targetType="teacher"
+          targetId={course.teacherId._id}
+          title={`تقييمات المدرس (${teacherName(course)})`}
+        />
+      )}
     </main>
   );
 }

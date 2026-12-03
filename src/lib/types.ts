@@ -86,7 +86,38 @@ export interface Course {
   reviewedBy?: string;
   reviewedAt?: string;
   reviewNote?: string;
+  // تجميع التقييمات المخزّن من الباك — المتوسط = ratingSum / ratingsCount
+  ratingSum?: number;
+  ratingsCount?: number;
   createdAt: string;
+  updatedAt: string;
+}
+
+// تقييم طالب كما يرجع من قوائم التقييمات
+export interface Rating {
+  id: string;
+  studentName: string;
+  stars: number;
+  comment: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// رد قائمة التقييمات (متوسط + عدد + صفحة من التقييمات)
+export interface RatingsList {
+  average: number;
+  count: number;
+  ratings: Rating[];
+  pagination: { page: number; limit: number; total: number; pages: number };
+}
+
+// تقييم الطالب نفسه من GET /ratings/mine
+export interface MyRating {
+  targetType: 'course' | 'teacher';
+  courseId?: string;
+  teacherId?: string;
+  stars: number;
+  comment?: string;
   updatedAt: string;
 }
 
