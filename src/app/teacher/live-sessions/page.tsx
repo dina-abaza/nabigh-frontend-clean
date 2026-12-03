@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
+import { Skeleton, SkeletonCardList } from '@/components/Skeleton';
 import {
   SESSION_STATUS_LABELS,
   canJoinNow,
@@ -390,7 +391,8 @@ function TeacherLiveSessionsContent() {
       <CreateSessionForm onCreated={refresh} />
       {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
       {isLoading ? (
-        <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>
+        // skeleton يحاكي كروت الحصص بدل نص التحميل العاري
+        <SkeletonCardList count={2} />
       ) : sessions.length === 0 ? (
         <p className="text-[var(--ink-muted)]">لسه مفيش حصص.</p>
       ) : (

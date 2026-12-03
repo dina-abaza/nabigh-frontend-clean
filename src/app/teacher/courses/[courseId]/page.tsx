@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, getApiErrorMessage, type ApiErrorDetail } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { RequireRole } from '@/components/RequireRole';
+import { Skeleton, SkeletonCardList } from '@/components/Skeleton';
 import { CatalogPicker, EMPTY_CATALOG_SELECTION, type CatalogSelection } from '@/components/CatalogPicker';
 import { ImageField } from '@/components/ImageField';
 import { ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
@@ -252,7 +253,8 @@ function TeacherCourseDetailContent() {
     };
   }, [params.courseId, user?.role]);
 
-  if (isLoading) return <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>;
+  // skeleton يحاكي نموذج التعديل بدل نص التحميل العاري
+  if (isLoading) return <SkeletonCardList count={2} />;
   if (error || !course) return <p className="text-[var(--bad)]">{error ?? 'تعذر تحميل الكورس'}</p>;
 
   return <EditCourseForm course={course} onUpdated={setCourse} />;

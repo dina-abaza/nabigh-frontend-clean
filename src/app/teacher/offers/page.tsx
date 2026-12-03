@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, getApiErrorMessage, type ApiErrorDetail } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
+import { Skeleton, SkeletonCardList } from '@/components/Skeleton';
 import { CatalogPicker, EMPTY_CATALOG_SELECTION, type CatalogSelection } from '@/components/CatalogPicker';
 import { cardClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import { egpToPiastres, piastresToEgp } from '@/lib/money';
@@ -168,7 +169,8 @@ function TeacherOffersContent() {
       {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
 
       {isLoading ? (
-        <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>
+        // skeleton يحاكي صفوف الجدول بدل نص التحميل العاري
+        <SkeletonCardList count={3} lines={1} />
       ) : (
         <div className={`overflow-x-auto ${cardClass} !p-0`}>
           <table className="w-full text-right text-sm">

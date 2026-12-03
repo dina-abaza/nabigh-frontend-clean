@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
+import { Skeleton, SkeletonCardList } from '@/components/Skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { cardClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import { piastresToEgp } from '@/lib/money';
@@ -131,7 +132,8 @@ function CheckoutContent({ courseId }: { courseId: string }) {
     }
   }
 
-  if (isLoading) return <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>;
+  // skeleton يحاكي صفحة الدفع بدل نص التحميل العاري
+  if (isLoading) return <SkeletonCardList count={2} />;
   if (!course) return <p className="text-[var(--bad)]">{error ?? 'تعذر تحميل الكورس'}</p>;
 
   if (gateways.length === 0) {

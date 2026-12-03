@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
+import { Skeleton, SkeletonCardList } from '@/components/Skeleton';
 import { StudentSidebar } from '@/components/StudentSidebar';
 import { DashboardTopbar } from '@/components/DashboardTopbar';
 import { SESSION_STATUS_LABELS, canJoinNow, formatSessionTime } from '@/lib/live-sessions';
@@ -189,7 +190,8 @@ function StudentLiveSessionsContent() {
     };
   }, [courseId, refresh]);
 
-  if (isLoading) return <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>;
+  // skeleton يحاكي كروت الحصص بدل نص التحميل العاري
+  if (isLoading) return <SkeletonCardList count={2} />;
   if (error) return <p className="text-[var(--bad)]">{error}</p>;
 
   if (courses.length === 0) {

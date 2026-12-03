@@ -10,6 +10,7 @@ import { getApiErrorMessage } from '@/lib/api';
 import { fetchNotifications } from '@/lib/notifications';
 import { useNotifications } from '@/context/NotificationsContext';
 import { RequireRole } from '@/components/RequireRole';
+import { Skeleton, SkeletonCardList } from '@/components/Skeleton';
 import { NotificationRow } from '@/components/NotificationRow';
 import { ghostButtonClass, inputClass } from '@/lib/ui';
 import type { AppNotification, Pagination } from '@/lib/types';
@@ -127,7 +128,8 @@ function NotificationsContent() {
       {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
 
       {isLoading ? (
-        <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>
+        // skeleton يحاكي قائمة الإشعارات بدل نص التحميل العاري
+        <SkeletonCardList count={3} lines={1} />
       ) : items.length === 0 ? (
         <p className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 text-center text-[var(--ink-muted)]">
           {unreadOnly ? 'مفيش إشعارات غير مقروءة' : 'مفيش إشعارات لسه'}

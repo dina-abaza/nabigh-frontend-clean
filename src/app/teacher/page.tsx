@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
+import { Skeleton, SkeletonCardList } from '@/components/Skeleton';
 import { cardClass } from '@/lib/ui';
 import type { TeacherProfile } from '@/lib/types';
 
@@ -30,7 +31,8 @@ function TeacherProfileContent() {
   }, []);
 
   if (isLoading) {
-    return <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>;
+    // skeleton يحاكي بطاقة الملف بدل نص التحميل العاري
+    return <SkeletonCardList count={2} />;
   }
 
   if (error || !profile) {

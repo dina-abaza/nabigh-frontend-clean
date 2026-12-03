@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
+import { Skeleton, SkeletonCardList } from '@/components/Skeleton';
 import { cardClass } from '@/lib/ui';
 import type { CourseLessonsResponse } from '@/lib/types';
 
@@ -31,7 +32,8 @@ function LearnCourseContent({ courseId }: { courseId: string }) {
     };
   }, [courseId]);
 
-  if (isLoading) return <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>;
+  // skeleton يحاكي محتوى صفحة التعلم بدل نص التحميل العاري
+  if (isLoading) return <SkeletonCardList count={3} />;
   if (error || !data) return <p className="text-[var(--bad)]">{error ?? 'تعذر تحميل الكورس'}</p>;
 
   const { course, lessons, summary } = data;

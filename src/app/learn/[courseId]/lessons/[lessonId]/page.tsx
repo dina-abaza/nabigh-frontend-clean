@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { LessonPlayer } from '@/components/LessonPlayer';
 import { RequireRole } from '@/components/RequireRole';
+import { Skeleton, SkeletonCardList } from '@/components/Skeleton';
 import { primaryButtonClass } from '@/lib/ui';
 import type { LessonPlayback } from '@/lib/types';
 
@@ -74,7 +75,8 @@ function LessonPlayerContent({ courseId, lessonId }: { courseId: string; lessonI
     }
   }
 
-  if (isLoading) return <p className="text-[var(--ink-muted)]">...جارٍ التحميل</p>;
+  // skeleton يحاكي محتوى صفحة الدرس بدل نص التحميل العاري
+  if (isLoading) return <SkeletonCardList count={2} />;
   if (error || !playback) return <p className="text-[var(--bad)]">{error ?? 'تعذر تحميل الدرس'}</p>;
 
   return (
