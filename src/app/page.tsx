@@ -4,14 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
-import { cardClass } from '@/lib/ui';
-import { piastresToEgp } from '@/lib/money';
-import CourseRating from '@/components/CourseRating';
+import CourseCard from '@/components/CourseCard';
 import type { Course } from '@/lib/types';
-
-function teacherName(course: Course): string {
-  return typeof course.teacherId === 'string' ? '' : course.teacherId.user.name;
-}
 
 const FEATURES = [
   { title: 'دروس مسجلة', body: 'راجعي أي حصة في أي وقت يناسبك.' },
@@ -47,15 +41,7 @@ function FeaturedCourses() {
       <p className="mb-4 text-sm text-[var(--ink-muted)]">أحدث الكورسات المنشورة</p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {courses.map((course) => (
-          <Link key={course._id} href={`/courses/${course._id}`} className={`${cardClass} block`}>
-            <p className="font-semibold text-[var(--heading)]">{course.title}</p>
-            {teacherName(course) && (
-              <p className="mt-1 text-xs text-[var(--ink-muted)]">{teacherName(course)}</p>
-            )}
-            {/* متوسط التقييم أو «جديد» عندما لا توجد تقييمات بعد */}
-            <CourseRating ratingSum={course.ratingSum} ratingsCount={course.ratingsCount} />
-            <p className="mt-3 font-heading font-bold">{piastresToEgp(course.price)} ج.م</p>
-          </Link>
+          <CourseCard key={course._id} course={course} />
         ))}
       </div>
     </section>
