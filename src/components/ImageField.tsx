@@ -2,7 +2,7 @@
 
 // حقل صورة موحّد: رابط يدوي أو رفع من الجهاز.
 // الرفع يتم بتوقيع من السيرفر (POST /uploads/image-sign) ثم يرفع المتصفح مباشرة إلى R2
-// دون مرور بايتات بالسيرفر، مع تصغير تلقائي قبل الرفع لتوفير التخزين.
+// بطلب PUT موقّع (R2 لا يدعم سياسات POST) دون مرور بايتات بالسيرفر، مع تصغير تلقائي قبل الرفع.
 // بدون تفعيل R2 يظهر خطأ الرفع الواضح من السيرفر (503) ويبقى الرابط اليدوي شغالًا.
 
 import { useRef, useState } from 'react';
@@ -94,13 +94,13 @@ export function ImageField({
         lessonId,
       });
       const { upload, publicUrl } = signResponse.data.data;
-      // ٢) رفع مباشر إلى R2 بالسياسة الموقّعة — بلا ترويسات مصادقة، فالسياسة هي التصريح
-      const formData = new FormData();
-      for (const [fieldKey, fieldValue] of Object.entries<string>(upload.fields)) {
-        formData.append(fieldKey, fieldValue);
-      }
-      formData.append('file', processed);
-      const uploadResponse = await fetch(upload.url, { method: 'POST', body: formData });
+      // ٢) رفع مباشر إلى R2 بالرابط الموقّع (PUT) — بلا ترويسات مصادقة، فالتوقيع هو التصريح،
+      //    والـContent-Type جزء من التوقيع فلازم يطابق الموقَّع بالظبط
+      const uploadResponse = await fetch(upload.url, {
+        method: 'PUT',
+        headers: upload.headers,
+        body: processed,
+      });
       if (!uploadResponse.ok) throw new Error(`R2 upload failed: ${uploadResponse.status}`);
       onChange(publicUrl);
     } catch (uploadError) {
