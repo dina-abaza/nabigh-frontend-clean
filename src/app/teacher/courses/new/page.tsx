@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { api, getApiErrorMessage, type ApiErrorDetail } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
 import { CatalogPicker, EMPTY_CATALOG_SELECTION, type CatalogSelection } from '@/components/CatalogPicker';
+import { ImageField } from '@/components/ImageField';
 import { inputClass, primaryButtonClass } from '@/lib/ui';
 import { egpToPiastres, usdToUsdCents } from '@/lib/money';
 
@@ -12,6 +13,7 @@ function NewCourseForm() {
   const router = useRouter();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
   const [price, setPrice] = useState('');
   const [priceUsd, setPriceUsd] = useState('');
   const [selection, setSelection] = useState<CatalogSelection>(EMPTY_CATALOG_SELECTION);
@@ -31,6 +33,8 @@ function NewCourseForm() {
       const response = await api.post('/courses', {
         title,
         description,
+        // صورة اختيارية — نرسلها فقط عند وجودها
+        ...(imageUrl ? { imageUrl } : {}),
         price: egpToPiastres(price),
         priceUsd: usdToUsdCents(priceUsd),
         countryId: selection.countryId,
@@ -110,6 +114,15 @@ function NewCourseForm() {
           )}
         </div>
       </div>
+
+      {/* صورة الكورس اختيارية: رابط يدوي هنا، والرفع من الجهاز يتاح بعد إنشاء الكورس (التوقيع يحتاج معرّفه) */}
+      <ImageField
+        label="صورة الكورس (اختياري)"
+        kind="course"
+        value={imageUrl}
+        onChange={setImageUrl}
+        uploadDisabledHint="الرفع من الجهاز يتاح بعد إنشاء الكورس"
+      />
 
       <div className="flex flex-col gap-2">
         <label className="text-sm text-[var(--ink-muted)]">الدولة / المنهج / المرحلة / الصف / المادة</label>

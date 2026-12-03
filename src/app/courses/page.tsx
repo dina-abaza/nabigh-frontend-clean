@@ -56,6 +56,15 @@ export default function CoursesPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {courses.map((course) => (
             <Link key={course._id} href={`/courses/${course._id}`} className={`${cardClass} block`}>
+              {course.imageUrl && (
+                // صورة الكورس الاختيارية أعلى الكارت
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={course.imageUrl}
+                  alt=""
+                  className="mb-3 h-36 w-full rounded-xl border border-[var(--line)] object-cover"
+                />
+              )}
               <p className="font-semibold text-[var(--heading)]">{course.title}</p>
               {teacherName(course) && (
                 <p className="mt-1 text-xs text-[var(--ink-muted)]">{teacherName(course)}</p>

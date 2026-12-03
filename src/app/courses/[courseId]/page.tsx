@@ -58,6 +58,15 @@ export default function CourseDetailPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-4 sm:p-8">
       <div>
+        {course.imageUrl && (
+          // صورة الكورس الاختيارية أعلى الصفحة
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={course.imageUrl}
+            alt=""
+            className="mb-4 max-h-64 w-full rounded-2xl border border-[var(--line)] object-cover"
+          />
+        )}
         <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">{course.title}</h1>
         {teacherName(course) && (
           <p className="mt-1 text-sm text-[var(--ink-muted)]">{teacherName(course)}</p>

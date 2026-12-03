@@ -58,9 +58,19 @@ function LearnCourseContent({ courseId }: { courseId: string }) {
             className={`${cardClass} flex flex-wrap items-center justify-between gap-3 ${!lesson.unlocked ? 'opacity-60' : ''}`}
           >
             <div className="flex min-w-0 items-center gap-3">
+              {lesson.imageUrl ? (
+                // صورة الدرس الاختيارية بدل رقم الترتيب عند وجودها
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={lesson.imageUrl}
+                  alt=""
+                  className="h-10 w-16 flex-none rounded-lg border border-[var(--line)] object-cover"
+                />
+              ) : (
               <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full border border-[var(--line)] text-sm font-bold">
                 {lesson.order}
               </span>
+              )}
               <div className="min-w-0">
                 <p className="truncate font-semibold">{lesson.title}</p>
                 <p className="text-xs text-[var(--ink-muted)]">

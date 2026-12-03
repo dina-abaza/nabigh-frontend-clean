@@ -19,6 +19,11 @@ function courseTitle(subscription: Subscription): string {
   return typeof subscription.courseId === 'string' ? subscription.courseId : subscription.courseId.title;
 }
 
+// صورة الكورس الاختيارية من مرجع الاشتراك — فارغة لو الكورس بلا صورة أو لم يُعبَّأ
+function courseImageUrl(subscription: Subscription): string | null {
+  return typeof subscription.courseId === 'string' ? null : (subscription.courseId.imageUrl ?? null);
+}
+
 function courseId(subscription: Subscription): string {
   return typeof subscription.courseId === 'string' ? subscription.courseId : subscription.courseId._id;
 }
@@ -67,6 +72,14 @@ function MyCoursesContent() {
     <div className="flex flex-col gap-3">
       {subscriptions.map((subscription) => (
         <div key={subscription._id} className={`${cardClass} flex flex-wrap items-center justify-between gap-2`}>
+          {courseImageUrl(subscription) && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={courseImageUrl(subscription) ?? ''}
+              alt=""
+              className="h-14 w-24 flex-none rounded-lg border border-[var(--line)] object-cover"
+            />
+          )}
           <div className="min-w-0">
             <p className="truncate font-semibold text-[var(--ink)]">{courseTitle(subscription)}</p>
             <p className="text-sm text-[var(--ink-muted)]">{STATUS_LABELS[subscription.status]}</p>

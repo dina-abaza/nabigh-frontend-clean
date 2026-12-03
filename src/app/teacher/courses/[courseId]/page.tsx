@@ -7,6 +7,7 @@ import { api, getApiErrorMessage, type ApiErrorDetail } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { RequireRole } from '@/components/RequireRole';
 import { CatalogPicker, EMPTY_CATALOG_SELECTION, type CatalogSelection } from '@/components/CatalogPicker';
+import { ImageField } from '@/components/ImageField';
 import { ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import { egpToPiastres, piastresToEgp, usdCentsToUsd, usdToUsdCents } from '@/lib/money';
 import type { Course, CourseStatus } from '@/lib/types';
@@ -22,6 +23,7 @@ const STATUS_LABELS: Record<CourseStatus, string> = {
 function EditCourseForm({ course, onUpdated }: { course: Course; onUpdated: (course: Course) => void }) {
   const [title, setTitle] = useState(course.title);
   const [description, setDescription] = useState(course.description);
+  const [imageUrl, setImageUrl] = useState(course.imageUrl ?? '');
   const [price, setPrice] = useState(piastresToEgp(course.price));
   const [priceUsd, setPriceUsd] = useState(usdCentsToUsd(course.priceUsd));
   const [selection, setSelection] = useState<CatalogSelection>({
@@ -66,6 +68,7 @@ function EditCourseForm({ course, onUpdated }: { course: Course; onUpdated: (cou
       const response = await api.patch(`/courses/${course._id}`, {
         title,
         description,
+        imageUrl,
         price: egpToPiastres(price),
         priceUsd: usdToUsdCents(priceUsd),
         countryId: selection.countryId,
@@ -167,6 +170,15 @@ function EditCourseForm({ course, onUpdated }: { course: Course; onUpdated: (cou
             <p className="text-sm text-[var(--bad)]">{fieldError('description')}</p>
           )}
         </div>
+
+        {/* صورة الكورس: رابط يدوي أو رفع موقّع مباشر لـ R2 (المالك فقط) */}
+        <ImageField
+          label="صورة الكورس (اختياري)"
+          kind="course"
+          value={imageUrl}
+          onChange={setImageUrl}
+          courseId={course._id}
+        />
 
         <div className="flex flex-wrap gap-4">
           <div className="flex flex-col gap-1">

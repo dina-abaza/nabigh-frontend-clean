@@ -8,6 +8,7 @@ import { cardClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import { DashboardSidebar } from '@/components/DashboardSidebar';
 import { StudentSidebar } from '@/components/StudentSidebar';
 import { DashboardTopbar } from '@/components/DashboardTopbar';
+import { ImageField } from '@/components/ImageField';
 import { ADMIN_NAV_ITEMS, TEACHER_NAV_ITEMS } from '@/lib/nav';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -73,19 +74,15 @@ function ProfileForm({ user }: { user: AuthUser }) {
           {fieldError('name') && <p className="text-sm text-[var(--bad)]">{fieldError('name')}</p>}
         </div>
 
-        <div className="flex flex-col gap-1">
-          <label htmlFor="avatarUrl" className="text-sm text-[var(--ink-muted)]">رابط الصورة الشخصية (اختياري)</label>
-          <input
-            id="avatarUrl"
-            value={avatarUrl}
-            onChange={(event) => setAvatarUrl(event.target.value)}
-            placeholder="https://..."
-            className={inputClass}
-          />
-          {fieldError('avatarUrl') && (
-            <p className="text-sm text-[var(--bad)]">{fieldError('avatarUrl')}</p>
-          )}
-        </div>
+        <ImageField
+          label="الصورة الشخصية (اختياري)"
+          kind="avatar"
+          value={avatarUrl}
+          onChange={setAvatarUrl}
+        />
+        {fieldError('avatarUrl') && (
+          <p className="text-sm text-[var(--bad)]">{fieldError('avatarUrl')}</p>
+        )}
 
         {formError && <p className="text-sm text-[var(--bad)]">{formError}</p>}
         {successMessage && <p className="text-sm font-semibold text-[var(--ok)]">{successMessage}</p>}

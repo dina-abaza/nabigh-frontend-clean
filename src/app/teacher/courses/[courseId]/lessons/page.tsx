@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
 import { LessonPlayer } from '@/components/LessonPlayer';
+import { ImageField } from '@/components/ImageField';
 import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
 import type { Lesson, LessonPlayback } from '@/lib/types';
 
@@ -25,6 +26,8 @@ const VIDEO_STATUS_LABELS: Record<string, string> = {
 function AddLessonForm({ courseId, onCreated }: { courseId: string; onCreated: () => void }) {
   const [title, setTitle] = useState('');
   const [order, setOrder] = useState('');
+  // صورة الدرس الجديد: رابط يدوي فقط هنا — الرفع الموقّع يحتاج معرّف الدرس بعد إنشائه
+  const [imageUrl, setImageUrl] = useState('');
   const [videoMode, setVideoMode] = useState<'file' | 'url'>('file');
   const [file, setFile] = useState<File | null>(null);
   const [sourceUrl, setSourceUrl] = useState('');
@@ -53,6 +56,8 @@ function AddLessonForm({ courseId, onCreated }: { courseId: string; onCreated: (
         courseId,
         title,
         order: Number(order),
+        // صورة اختيارية — نرسلها فقط عند وجودها
+        ...(imageUrl.trim() ? { imageUrl: imageUrl.trim() } : {}),
       });
       const lessonId = created.data.data._id as string;
 
@@ -159,6 +164,15 @@ function AddLessonForm({ courseId, onCreated }: { courseId: string; onCreated: (
           {isSubmitting ? '...جارٍ الإضافة' : '+ إضافة درس'}
         </button>
       </div>
+
+      {/* صورة الدرس اختيارية: رابط يدوي فقط هنا — الرفع من الجهاز يتاح من زر «تعديل» بعد إنشاء الدرس */}
+      <ImageField
+        label="صورة الدرس (اختياري)"
+        kind="lesson"
+        value={imageUrl}
+        onChange={setImageUrl}
+        uploadDisabledHint="الرفع من الجهاز يتاح بعد إضافة الدرس"
+      />
 
       {/* شريط تقدم رفع الملف يظهر أثناء الرفع فقط */}
       {uploadPercent !== null && (
@@ -411,6 +425,8 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(lesson.title);
   const [order, setOrder] = useState(String(lesson.order));
+  // صورة الدرس اختيارية: رابط يدوي أو رفع موقّع بعد حفظ التعديل
+  const [imageUrl, setImageUrl] = useState(lesson.imageUrl ?? '');
   // حقل المدة في التعديل يدوي اختياري: الفراغ يعني الإبقاء على القيمة الحالية
   const [durationMinutes, setDurationMinutes] = useState(
     lesson.durationMinutes != null ? String(lesson.durationMinutes) : '',
@@ -425,6 +441,7 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
       await api.patch(`/lessons/${lesson._id}`, {
         title,
         order: Number(order),
+        imageUrl,
         // لا نرسل مدة فارغة حتى لا تفشل تحققات الحد الأدنى
         ...(durationMinutes.trim() ? { durationMinutes: Number(durationMinutes) } : {}),
       });
@@ -452,6 +469,7 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
   return (
     <div className={cardClass}>
       {isEditing ? (
+        <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end gap-3">
           <input value={title} onChange={(event) => setTitle(event.target.value)} className={inputClass} />
           <input
@@ -477,9 +495,28 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
             إلغاء
           </button>
         </div>
+        {/* صورة الدرس: رابط يدوي أو رفع من الجهاز (موقّع بمعرّف الدرس الموجود) */}
+        <ImageField
+          label="صورة الدرس (اختياري)"
+          kind="lesson"
+          value={imageUrl}
+          onChange={setImageUrl}
+          lessonId={lesson._id}
+        />
+        </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+          <div className="flex items-center gap-3">
+            {lesson.imageUrl && (
+              // صورة مصغّرة اختيارية للدرس — تظهر بجانب عنوانه
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={lesson.imageUrl}
+                alt=""
+                className="h-12 w-20 rounded-lg border border-[var(--line)] object-cover"
+              />
+            )}
+            <div>
             <p className="font-semibold">
               {lesson.order}. {lesson.title}
             </p>
@@ -487,6 +524,7 @@ function LessonRow({ lesson, onChanged }: { lesson: Lesson; onChanged: () => voi
             {lesson.durationMinutes != null && (
               <p className="text-xs text-[var(--ink-muted)]">{lesson.durationMinutes} دقيقة</p>
             )}
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => setIsEditing(true)} className="text-xs underline text-[var(--heading)]">

@@ -75,6 +75,8 @@ export interface Course {
   teacherId: TeacherRef | string;
   title: string;
   description: string;
+  // صورة الكورس اختيارية: رابط يدوي أو من باكت R2
+  imageUrl?: string | null;
   price: number;
   priceUsd: number;
   countryId: string;
@@ -129,6 +131,8 @@ export interface Lesson {
   courseId: string;
   title: string;
   order: number;
+  // صورة الدرس المصغّرة اختيارية
+  imageUrl?: string | null;
   // قد تكون غير محددة حتى يجهز الفيديو ويحسبها الخادم تلقائيًا
   durationMinutes?: number;
   status: LessonStatus;
@@ -175,6 +179,7 @@ export type SubscriptionStatus = 'active' | 'cancelled' | 'pending_payment';
 export interface SubscriptionCourseRef {
   _id: string;
   title: string;
+  imageUrl?: string | null;
   teacherId: string;
   price: number;
   subjectId: string;
@@ -199,6 +204,8 @@ export interface LearnerLesson {
   _id: string;
   title: string;
   order: number;
+  // صورة الدرس المصغّرة اختيارية
+  imageUrl?: string | null;
   // تظهر بعد جاهزية الفيديو وحساب المدة على الخادم
   durationMinutes?: number;
   completed: boolean;
