@@ -9,6 +9,7 @@ import { DashboardSidebar } from '@/components/DashboardSidebar';
 import { StudentSidebar } from '@/components/StudentSidebar';
 import { DashboardTopbar } from '@/components/DashboardTopbar';
 import { ImageField } from '@/components/ImageField';
+import { Avatar } from '@/components/Avatar';
 import { ADMIN_NAV_ITEMS, TEACHER_NAV_ITEMS } from '@/lib/nav';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -61,6 +62,11 @@ function ProfileForm({ user }: { user: AuthUser }) {
       </dl>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {/* معاينة حية لشكل الصورة الشخصية كما ستظهر للآخرين (أو حرف الاسم بدونها) */}
+        <div className="flex items-center gap-3">
+          <Avatar name={name} src={avatarUrl || null} size={56} />
+          <p className="text-sm text-[var(--ink-muted)]">هكذا تظهر صورتك للآخرين</p>
+        </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="name" className="text-sm text-[var(--ink-muted)]">الاسم</label>
           <input

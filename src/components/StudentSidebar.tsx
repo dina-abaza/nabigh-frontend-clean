@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { LogoMark } from '@/components/Logo';
+import { Avatar } from '@/components/Avatar';
 
 const ITEMS = [
   { href: '/', label: 'الرئيسية' },
@@ -13,15 +14,6 @@ const ITEMS = [
   { href: '/payments', label: 'مدفوعاتي' },
   { href: '/profile', label: 'ملفي الشخصي' },
 ];
-
-function initials(name?: string) {
-  if (!name) return '';
-  const parts = name.trim().split(/\s+/);
-  return parts
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('');
-}
 
 export function StudentSidebar() {
   const pathname = usePathname();
@@ -68,9 +60,7 @@ export function StudentSidebar() {
       >
         <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--line)] pb-4">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-[var(--gold-100)] text-xs font-bold text-[var(--gold-ink)]">
-              {initials(user?.name)}
-            </span>
+            <Avatar name={user?.name} src={user?.avatarUrl} size={36} />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold">{user?.name}</p>
               <p className="text-[11px] text-[var(--ink-muted)]">طالب</p>

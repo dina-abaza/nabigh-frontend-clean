@@ -9,9 +9,15 @@ import { cardClass, primaryButtonClass } from '@/lib/ui';
 import { RatingsSection } from '@/components/RatingsSection';
 import { piastresToEgp } from '@/lib/money';
 import type { Course } from '@/lib/types';
+import { Avatar } from '@/components/Avatar';
 
 function teacherName(course: Course): string {
   return typeof course.teacherId === 'string' ? '' : course.teacherId.user.name;
+}
+
+// صورة المدرس الاختيارية من مرجع الكورس المعبأ (user.avatarUrl) — فارغة بدونها
+function teacherAvatar(course: Course): string | null {
+  return typeof course.teacherId === 'string' ? null : (course.teacherId.user.avatarUrl ?? null);
 }
 
 export default function CourseDetailPage() {
@@ -69,7 +75,10 @@ export default function CourseDetailPage() {
         )}
         <h1 className="font-heading text-2xl font-extrabold text-[var(--heading)]">{course.title}</h1>
         {teacherName(course) && (
-          <p className="mt-1 text-sm text-[var(--ink-muted)]">{teacherName(course)}</p>
+          <p className="mt-1 flex items-center gap-2 text-sm text-[var(--ink-muted)]">
+            <Avatar name={teacherName(course)} src={teacherAvatar(course)} size={24} />
+            {teacherName(course)}
+          </p>
         )}
         {(course.ratingsCount ?? 0) > 0 && (
           <p className="mt-1 text-sm text-amber-500" dir="ltr">

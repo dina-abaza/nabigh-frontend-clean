@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { cardClass, inputClass, primaryButtonClass } from '@/lib/ui';
+import { Avatar } from '@/components/Avatar';
 import type { MyRating, RatingsList } from '@/lib/types';
 
 // نجوم العرض — ★ ممتلئة و☆ فاضية
@@ -167,6 +168,7 @@ export function RatingsSection({
           {list.ratings.map((rating) => (
             <li key={rating.id} className="text-sm">
               <span className="flex items-center gap-2">
+                <Avatar name={rating.studentName} size={22} />
                 <span className="font-semibold text-[var(--heading)]">{rating.studentName}</span>
                 <Stars value={rating.stars} />
               </span>
