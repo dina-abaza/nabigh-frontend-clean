@@ -20,6 +20,16 @@ export function NotificationBell() {
     useNotifications();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  // على الموبايل القائمة بتتثبت على عرض الشاشة تحت الجرس مباشرة (بدل ما تتقص من الحافة)
+  const [mobileTop, setMobileTop] = useState(64);
+
+  const toggleOpen = () => {
+    if (!isOpen && buttonRef.current) {
+      setMobileTop(Math.round(buttonRef.current.getBoundingClientRect().bottom + 8));
+    }
+    setIsOpen((open) => !open);
+  };
 
   // إغلاق عند الضغط بره أو زر Escape
   useEffect(() => {
@@ -51,8 +61,9 @@ export function NotificationBell() {
   return (
     <div ref={containerRef} className="relative">
       <button
+        ref={buttonRef}
         type="button"
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={toggleOpen}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label={unreadCount > 0 ? `الإشعارات، ${unreadCount} غير مقروء` : 'الإشعارات'}
@@ -82,7 +93,8 @@ export function NotificationBell() {
       {isOpen && (
         <div
           role="menu"
-          className="absolute end-0 z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)] shadow-lg"
+          style={{ '--bell-top': `${mobileTop}px` } as React.CSSProperties}
+          className="fixed inset-x-3 top-(--bell-top) z-50 overflow-hidden sm:absolute sm:inset-x-auto sm:end-0 sm:top-auto sm:mt-2 sm:w-[22rem] rounded-xl border border-[var(--line)] bg-[var(--surface)] shadow-lg"
         >
           <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-2">
             <p className="text-sm font-bold text-[var(--heading)]">الإشعارات</p>
