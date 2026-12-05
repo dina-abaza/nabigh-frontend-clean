@@ -274,10 +274,108 @@ function CreateSessionForm({ onCreated }: { onCreated: () => void }) {
   );
 }
 
+// ===== تعديل حصة قبل بدئها =====
+function EditSessionForm({
+  session,
+  onSaved,
+  onCancel,
+}: {
+  session: LiveSession;
+  onSaved: () => void;
+  onCancel: () => void;
+}) {
+  const [topic, setTopic] = useState(session.topic);
+  const [startsAt, setStartsAt] = useState(isoToLocalInput(session.startsAt));
+  const [durationMinutes, setDurationMinutes] = useState(session.durationMinutes);
+  const [capacity, setCapacity] = useState(session.capacity);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      await api.patch(`/live-sessions/${session.id}`, {
+        topic,
+        startsAt: localInputToIso(startsAt),
+        durationMinutes,
+        capacity,
+      });
+      onSaved();
+    } catch (apiError) {
+      // 409 لو الميعاد الجديد اتحجز أو بيتعارض مع حصة تانية
+      setError(getApiErrorMessage(apiError).message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3 border-t border-[var(--line)] pt-3">
+      <input
+        value={topic}
+        onChange={(e) => setTopic(e.target.value)}
+        required
+        minLength={3}
+        maxLength={200}
+        className={inputClass}
+      />
+      <div className="flex flex-wrap gap-3">
+        <div className="flex flex-col gap-1">
+          <label className="text-xs text-[var(--ink-muted)]">الموعد</label>
+          <input
+            type="datetime-local"
+            value={startsAt}
+            onChange={(e) => setStartsAt(e.target.value)}
+            required
+            className={inputClass}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-xs text-[var(--ink-muted)]">المدة (دقيقة)</label>
+          <input
+            type="number"
+            min={15}
+            max={480}
+            step={5}
+            value={durationMinutes}
+            onChange={(e) => setDurationMinutes(Number(e.target.value))}
+            required
+            className={`w-28 ${inputClass}`}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-xs text-[var(--ink-muted)]">عدد الطلاب</label>
+          <input
+            type="number"
+            min={1}
+            max={500}
+            value={capacity}
+            onChange={(e) => setCapacity(Number(e.target.value))}
+            required
+            className={`w-28 ${inputClass}`}
+          />
+        </div>
+      </div>
+      {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" disabled={isSubmitting} className={`${primaryButtonClass} !py-1.5 text-sm`}>
+          {isSubmitting ? '...جارٍ الحفظ' : 'حفظ التعديلات'}
+        </button>
+        <button type="button" onClick={onCancel} className={`${ghostButtonClass} !py-1.5 text-sm`}>
+          إلغاء
+        </button>
+      </div>
+    </form>
+  );
+}
+
 // ===== صف حصة =====
 function SessionRow({ session, onChanged }: { session: LiveSession; onChanged: () => void }) {
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
   // زر إشعار الطلاب بالحصة — مرة واحدة بس، والباك يرفض التكرار بـ409
   const [notifiedAt, setNotifiedAt] = useState<string | null>(session.studentsNotifiedAt ?? null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -342,6 +440,15 @@ function SessionRow({ session, onChanged }: { session: LiveSession; onChanged: (
           </button>
         )}
         {session.status === 'scheduled' && (
+          <button
+            onClick={() => setIsEditing((open) => !open)}
+            disabled={isBusy}
+            className={`${ghostButtonClass} !py-1.5 text-sm`}
+          >
+            تعديل
+          </button>
+        )}
+        {session.status === 'scheduled' && (
           <button onClick={() => run('cancel')} disabled={isBusy} className={`${ghostButtonClass} !py-1.5 text-sm`}>
             إلغاء الحصة
           </button>
@@ -355,6 +462,16 @@ function SessionRow({ session, onChanged }: { session: LiveSession; onChanged: (
             </button>
           ))}
       </div>
+      {isEditing && (
+        <EditSessionForm
+          session={session}
+          onSaved={() => {
+            setIsEditing(false);
+            onChanged();
+          }}
+          onCancel={() => setIsEditing(false)}
+        />
+      )}
       {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
       {notice && <p className="text-sm text-[var(--ok)]">{notice}</p>}
     </div>
