@@ -9,8 +9,90 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { RequireRole } from '@/components/RequireRole';
 import { SESSION_STATUS_LABELS, formatSessionTime } from '@/lib/live-sessions';
 import { cardClass, ghostButtonClass, inputClass, primaryButtonClass } from '@/lib/ui';
-import type { AdminLiveSession, HostMode, StreamingProvider, StreamingSettings } from '@/lib/types';
+import type {
+  AdminLiveSession,
+  HostMode,
+  StreamingProvider,
+  StreamingSettings,
+  TeacherProfile,
+} from '@/lib/types';
 import { Skeleton, SkeletonCardList } from '@/components/Skeleton';
+
+// تسجيل حساب Zoom جاهز لمدرس (بديل عن الإنشاء التلقائي في وضع per_teacher)
+function HostAccountForm() {
+  const [teachers, setTeachers] = useState<TeacherProfile[]>([]);
+  const [teacherId, setTeacherId] = useState('');
+  const [zoomEmail, setZoomEmail] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    api
+      .get('/teachers', { params: { limit: 100 } })
+      .then((response) => {
+        if (isMounted) setTeachers(response.data.data.teachers);
+      })
+      .catch(() => {});
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setSuccess(null);
+    setIsSubmitting(true);
+    try {
+      // شكل الطلب مش موثّق بالظبط في دليل الـAPI، فافترضنا الحقل الأقرب (إيميل حساب
+      // Zoom الخاص بالمدرس) — لو الباك اند محتاج اسم حقل مختلف هيظهر كخطأ 400 هنا.
+      await api.put(`/streaming-settings/host-accounts/${teacherId}`, { zoomEmail });
+      setSuccess('تم تسجيل حساب Zoom للمدرس');
+      setZoomEmail('');
+    } catch (apiError) {
+      setError(getApiErrorMessage(apiError).message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className={`${cardClass} flex flex-col gap-3`}>
+      <h2 className="font-heading font-bold text-[var(--heading)]">تسجيل حساب Zoom جاهز لمدرس</h2>
+      <p className="text-xs text-[var(--ink-muted)]">
+        بديل عن إنشاء حساب Zoom تلقائي — لمدرس عنده حساب Zoom بالفعل.
+      </p>
+      <select
+        value={teacherId}
+        onChange={(e) => setTeacherId(e.target.value)}
+        required
+        className={inputClass}
+      >
+        <option value="">اختاري المدرس</option>
+        {teachers.map((teacher) => (
+          <option key={teacher._id} value={teacher._id}>
+            {teacher.user.name}
+          </option>
+        ))}
+      </select>
+      <input
+        type="email"
+        value={zoomEmail}
+        onChange={(e) => setZoomEmail(e.target.value)}
+        required
+        placeholder="إيميل حساب Zoom الخاص بالمدرس"
+        className={inputClass}
+      />
+      {error && <p className="text-sm text-[var(--bad)]">{error}</p>}
+      {success && <p className="text-sm text-[var(--ok)]">{success}</p>}
+      <button type="submit" disabled={isSubmitting || !teacherId} className={`${primaryButtonClass} w-fit`}>
+        {isSubmitting ? '...جارٍ الحفظ' : 'تسجيل'}
+      </button>
+    </form>
+  );
+}
 
 // قائمة الحصص على المنصة كلها (من يحجز/يبث الآن) — قراءة فقط من الباك اند
 function AdminSessionsList() {
@@ -315,6 +397,8 @@ function StreamingSettingsContent() {
         </div>
       </form>
       )}
+
+      {current?.hostMode !== 'shared' && <HostAccountForm />}
 
       <AdminSessionsList />
     </div>
